@@ -5,9 +5,10 @@ on:
     - cron: "7 15 * * *"   # 23:07 Asia/Taipei, daily
   workflow_dispatch:
     inputs:
-      start:
-        description: "Backfill from YYYY-MM-DD (blank = last 14 days)"
-        required: false
+      all:
+        description: "Backfill every RQ activity (≈40 pages) instead of the last 14 days"
+        type: boolean
+        default: false
 
 concurrency: rq-sync
 
@@ -26,10 +27,7 @@ jobs:
       - name: Sync
         env:
           RQ_SHEET_ID: 1b1B1bSsESkmzK7hPnjvPBRTvGyWqa7BlwmFSDS57lOE
-          RQ_DATA_URL: ${{ secrets.RQ_DATA_URL }}
           RQ_COOKIE: ${{ secrets.RQ_COOKIE }}
-          RQ_EXTRA_HEADERS: ${{ secrets.RQ_EXTRA_HEADERS }}
-          RQ_DATE_FORMAT: ${{ vars.RQ_DATE_FORMAT }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          START: ${{ inputs.start }}
-        run: python tools/rq_sync/rq_sync.py ${START:+--start "$START"}
+          ALL: ${{ inputs.all }}
+        run: python tools/rq_sync/rq_sync.py $([ "$ALL" = true ] && echo --all)

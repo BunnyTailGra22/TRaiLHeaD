@@ -1,178 +1,216 @@
 #!/usr/bin/env python3
-"""Pull daily metrics from Running Quotient (runningquotient.com) into a Google Sheet.
+"""Pull Running Quotient (runningquotient.com) activity metrics into a Google Sheet.
 
-RQ has no public API. The calendar page (https://www.runningquotient.com/calendar/grid)
-loads its numbers — 訓練指數, 跑力, load, fatigue … — from an XHR endpoint behind the
-login. This script replays that request with your session cookie, finds the per-day
-records in whatever JSON comes back, and upserts them into the `RQ_Daily` tab keyed by
-date. It never needs to know RQ's field names: every field becomes a column, and a
-field RQ adds later simply becomes a new column on the right.
+RQ has no public API. Its 表格紀錄 page (https://www.runningquotient.com/calendar/grid)
+is a server-rendered Yii GridView: 30 activities per page, newest first, with 跑力,
+訓練指數, distance, time, pace, HR and climb per activity. This script fetches that page
+with your session cookie, reads the HTML table, and upserts the rows into the
+`RQ_Activities` tab keyed by 開始訓練時間 (one row per activity).
 
-Each run re-fetches the last LOOKBACK_DAYS (default 14) rather than just yesterday,
-because RQ recomputes fitness/fatigue backwards when a late workout syncs in.
+Columns come from the table's own header, so a column RQ adds later just becomes a new
+column in the sheet. Each run re-reads every activity started in the last LOOKBACK_DAYS
+(default 14) because RQ recomputes 跑力/訓練指數 when a late workout or profile change
+arrives; `--all` walks every page once to backfill the full history.
 
 Environment
 -----------
-RQ_DATA_URL          the XHR URL copied from DevTools, with the dates replaced by
-                     {start} and {end} (YYYY-MM-DD). Required.
-RQ_DATE_FORMAT       strftime for {start}/{end} if RQ wants something other than
-                     %Y-%m-%d (e.g. %s for epoch seconds). Optional.
-RQ_COOKIE            the Cookie header from that same request. Required.
-RQ_EXTRA_HEADERS     optional JSON object of extra request headers (e.g. a CSRF token).
+RQ_COOKIE                     the Cookie header of a logged-in browser request. Required.
 GOOGLE_SERVICE_ACCOUNT_JSON   service-account key JSON (the whole file contents).
-RQ_SHEET_ID          target spreadsheet id.
-LOOKBACK_DAYS        days to re-fetch, default 14.
+RQ_SHEET_ID                   target spreadsheet id.
+LOOKBACK_DAYS                 days to re-read, default 14.
 
 Local testing without network or Google:
-    python3 rq_sync.py --from-file response.json --dry-run
+    python3 rq_sync.py --from-file grid.html --dry-run
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import html
 import json
 import os
 import re
 import sys
+import time
+from html.parser import HTMLParser
+from urllib.parse import urljoin
 
-DATA_TAB = "RQ_Daily"
+BASE_URL = "https://www.runningquotient.com/calendar/grid"
+DATA_TAB = "RQ_Activities"
 META_TAB = "Meta"
-DATE_COL = "Date"
-TZ = dt.timezone(dt.timedelta(hours=8))  # RQ days are Taiwan days
-
-DATE_KEY_RE = re.compile(r"date|day|time|ymd|^dt$", re.I)
-DATE_STR_RE = re.compile(r"^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})")
+KEY_COL = "開始訓練時間"
+ID_COL = "RQ_ID"
+LINK_COL = "RQ_Link"
+DROP_COLS = {"#", ""}          # row counter and the trailing action column
+TZ = dt.timezone(dt.timedelta(hours=8))
+NUM_RE = re.compile(r"^-?\d+(\.\d+)?$")
+TOTAL_RE = re.compile(r"共\s*(?:<b>)?\s*([\d,]+)")
 
 
 class SyncError(RuntimeError):
     pass
 
 
-# ── parsing ──────────────────────────────────────────────────────────────────
+# ── HTML table parsing ───────────────────────────────────────────────────────
 
-def to_date(v) -> str | None:
-    """Normalise a date-ish value to YYYY-MM-DD, or None if it isn't one."""
-    if isinstance(v, bool) or v is None:
-        return None
-    if isinstance(v, (int, float)):
-        # Epoch seconds or ms, plausible range 2000–2100 only, so plain metrics
-        # (a 跑力 of 52) are never mistaken for dates.
-        s = v / 1000 if v > 1e11 else v
-        if 946684800 <= s <= 4102444800:
-            return dt.datetime.fromtimestamp(s, TZ).strftime("%Y-%m-%d")
-        return None
-    if isinstance(v, str):
-        m = DATE_STR_RE.match(v.strip())
-        if m:
-            y, mo, d = map(int, m.groups())
-            try:
-                return dt.date(y, mo, d).isoformat()
-            except ValueError:
-                return None
-        if v.strip().isdigit():
-            return to_date(int(v.strip()))
-    return None
+class GridParser(HTMLParser):
+    """Collect the header and body rows of the first table that has a KEY_COL header.
+
+    Body rows keep the <tr data-key> (RQ's activity id) and the first link in the row.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tables: list[dict] = []
+        self._t = None          # current table dict
+        self._depth = 0         # nested-table depth inside the current table
+        self._sect = None       # 'thead' | 'tbody' | None
+        self._row = None
+        self._cell = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "table":
+            if self._t is None:
+                self._t = {"header": [], "rows": []}
+                self._depth = 0
+            else:
+                self._depth += 1
+            return
+        if self._t is None or self._depth:
+            return
+        if tag in ("thead", "tbody"):
+            self._sect = tag
+        elif tag == "tr":
+            self._row = {"cells": [], "key": a.get("data-key"), "href": None,
+                         "is_header": False}
+        elif tag in ("th", "td") and self._row is not None:
+            self._cell = []
+            if tag == "th":
+                self._row["is_header"] = True
+        elif tag == "a" and self._row is not None and self._row["href"] is None:
+            href = a.get("href") or ""
+            if href and not href.startswith(("#", "javascript")) and "sort=" not in href:
+                self._row["href"] = href
+
+    def handle_endtag(self, tag):
+        if self._t is None:
+            return
+        if tag == "table":
+            if self._depth:
+                self._depth -= 1
+            else:
+                self.tables.append(self._t)
+                self._t = None
+            return
+        if self._depth:
+            return
+        if tag in ("th", "td") and self._cell is not None and self._row is not None:
+            self._row["cells"].append(" ".join("".join(self._cell).split()))
+            self._cell = None
+        elif tag == "tr" and self._row is not None:
+            r = self._row
+            if r["is_header"] and not self._t["header"]:
+                self._t["header"] = r["cells"]
+            elif not r["is_header"] and self._sect != "thead":
+                self._t["rows"].append(r)
+            self._row = None
+        elif tag in ("thead", "tbody"):
+            self._sect = None
+
+    def handle_data(self, data):
+        if self._cell is not None and not self._depth:
+            self._cell.append(data)
 
 
-def flatten(obj, prefix="") -> dict:
-    """Nested dicts become dotted columns; lists are kept as compact JSON text."""
-    out = {}
-    for k, v in obj.items():
-        key = f"{prefix}{k}"
-        if isinstance(v, dict):
-            out.update(flatten(v, key + "."))
-        elif isinstance(v, list):
-            out[key] = json.dumps(v, ensure_ascii=False, separators=(",", ":"))
-        else:
-            out[key] = v
+def _value(s: str):
+    s = s.strip()
+    if s in ("", "-", "—"):
+        return ""
+    if NUM_RE.match(s):
+        return float(s) if "." in s else int(s)
+    return s
+
+
+def parse_grid(page_html: str) -> list[dict]:
+    """HTML of one grid page → list of activity dicts keyed by the table's headers."""
+    p = GridParser()
+    p.feed(page_html)
+    table = next((t for t in p.tables if KEY_COL in t["header"]), None)
+    if table is None:
+        if re.search(r'type=["\']password["\']', page_html, re.I):
+            raise SyncError("RQ served the login page: the session cookie has expired. "
+                            "Log in again and update the RQ_COOKIE secret.")
+        raise SyncError(f"No table with a 「{KEY_COL}」 column found — RQ changed the "
+                        "page. Save it from the browser and run --from-file to inspect.")
+    hdr = table["header"]
+    out = []
+    for r in table["rows"]:
+        if len(r["cells"]) != len(hdr):     # Yii's "no results" row spans every column
+            continue
+        rec = {h: _value(c) for h, c in zip(hdr, r["cells"]) if h not in DROP_COLS}
+        if not rec.get(KEY_COL):
+            continue
+        rec = {KEY_COL: rec.pop(KEY_COL), **rec}
+        if r["key"]:
+            rec[ID_COL] = r["key"]
+        if r["href"]:
+            rec[LINK_COL] = urljoin(BASE_URL, html.unescape(r["href"]))
+        out.append(rec)
     return out
 
 
-def record_date(rec: dict) -> tuple[str | None, str | None]:
-    """(YYYY-MM-DD, the key it came from). String dates beat epoch numbers, so a
-    record with both `date` and `updated_at` is filed under its calendar day."""
-    hits = [(k, to_date(v), isinstance(v, str)) for k, v in rec.items()
-            if DATE_KEY_RE.search(str(k))]
-    hits = sorted((h for h in hits if h[1]), key=lambda h: not h[2])
-    return (hits[0][1], hits[0][0]) if hits else (None, None)
-
-
-def _candidates(obj, path="$"):
-    """Yield (path, [(date, record), ...]) for every place per-day records could live."""
-    if isinstance(obj, list):
-        dicts = [x for x in obj if isinstance(x, dict)]
-        if dicts:
-            dated = []
-            for x in dicts:
-                d, key = record_date(x)
-                if d:
-                    dated.append((d, {k: v for k, v in x.items() if k != key}))
-            if dated:
-                yield path, dated
-        for i, x in enumerate(obj):
-            yield from _candidates(x, f"{path}[{i}]")
-    elif isinstance(obj, dict):
-        # Shape {"2026-11-30": {...}, "2026-12-01": {...}}
-        keyed = [(to_date(k), v) for k, v in obj.items() if isinstance(v, dict)]
-        keyed = [(d, v) for d, v in keyed if d]
-        if keyed and len(keyed) >= len(obj) / 2:
-            yield path, keyed
-        for k, v in obj.items():
-            yield from _candidates(v, f"{path}.{k}")
-
-
-def extract_rows(payload) -> tuple[str, list[dict]]:
-    """Pick the largest set of dated records and turn it into one row per date.
-
-    Several records on the same date (e.g. two workouts) are merged: numeric fields
-    that differ are kept from the record with the most fields, so a daily-summary
-    record wins over a per-activity one.
-    """
-    best_path, best = None, []
-    for path, recs in _candidates(payload):
-        if len(recs) > len(best):
-            best_path, best = path, recs
-    if not best:
-        raise SyncError("No dated records found in the RQ response — the endpoint "
-                        "or its shape changed. Run with --dump to inspect it.")
-    by_date: dict[str, dict] = {}
-    for d, rec in sorted(best, key=lambda t: len(t[1])):
-        row = by_date.setdefault(d, {})
-        row.update({k: v for k, v in flatten(rec).items() if v not in (None, "")})
-    rows = [{DATE_COL: d, **r} for d, r in sorted(by_date.items())]
-    return best_path, rows
+def total_count(page_html: str) -> int | None:
+    m = TOTAL_RE.search(page_html)
+    return int(m.group(1).replace(",", "")) if m else None
 
 
 # ── RQ fetch ─────────────────────────────────────────────────────────────────
 
-def fetch_rq(start: dt.date, end: dt.date):
+def fetch_page(session, page: int) -> str:
+    r = session.get(BASE_URL, params={"page": page, "sort": "-training_at"},
+                    timeout=60, allow_redirects=False)
+    if r.status_code in (301, 302, 303, 401, 403):
+        raise SyncError(f"RQ answered {r.status_code} (→ {r.headers.get('Location', '?')}): "
+                        "the session cookie has expired. Update the RQ_COOKIE secret.")
+    r.raise_for_status()
+    r.encoding = r.encoding or "utf-8"
+    return r.text
+
+
+def fetch_rq(since: str | None) -> list[dict]:
+    """Walk pages newest-first until an activity older than `since` (or the end)."""
     import requests
 
-    url_t = os.environ.get("RQ_DATA_URL")
-    cookie = os.environ.get("RQ_COOKIE")
-    if not url_t or not cookie:
-        raise SyncError("RQ_DATA_URL and RQ_COOKIE must be set.")
-    fmt = os.environ.get("RQ_DATE_FORMAT", "%Y-%m-%d")
-    as_dt = lambda d: dt.datetime.combine(d, dt.time(), TZ)  # noqa: E731
-    url = url_t.format(start=as_dt(start).strftime(fmt), end=as_dt(end).strftime(fmt))
-    headers = {
-        "Cookie": cookie,
-        "Accept": "application/json, text/plain, */*",
-        "X-Requested-With": "XMLHttpRequest",
-        "Referer": "https://www.runningquotient.com/calendar/grid",
-        "User-Agent": "Mozilla/5.0 (rq-sheet-sync)",
-    }
-    headers.update(json.loads(os.environ.get("RQ_EXTRA_HEADERS") or "{}"))
-    r = requests.get(url, headers=headers, timeout=60, allow_redirects=False)
-    if r.status_code in (301, 302, 303, 401, 403) or "login" in r.headers.get("Location", ""):
-        raise SyncError(f"RQ answered {r.status_code}: the session cookie has expired. "
-                        "Log in again and update the RQ_COOKIE secret.")
-    r.raise_for_status()
-    try:
-        return r.json()
-    except ValueError:
-        raise SyncError("RQ returned non-JSON (probably the login page): "
-                        "update RQ_COOKIE.") from None
+    cookie = os.environ.get("RQ_COOKIE", "").strip()
+    if not cookie:
+        raise SyncError("RQ_COOKIE must be set.")
+    if cookie.lower().startswith("cookie:"):
+        cookie = cookie[7:].strip()
+    s = requests.Session()
+    s.headers.update({"Cookie": cookie, "User-Agent": "Mozilla/5.0 (rq-sheet-sync)",
+                      "Accept-Language": "zh-TW,zh;q=0.9"})
+    rows, seen, page, pages = [], set(), 1, None
+    while True:
+        text = fetch_page(s, page)
+        batch = parse_grid(text)
+        if pages is None:
+            n = total_count(text)
+            pages = -(-n // max(len(batch), 1)) if n else None
+        new = [r for r in batch if r[KEY_COL] not in seen]
+        if not new:                 # past the end: Yii clamps to the last page
+            break
+        seen.update(r[KEY_COL] for r in new)
+        rows += new
+        if since and min(str(r[KEY_COL]) for r in new) < since:
+            break
+        if pages and page >= pages:
+            break
+        page += 1
+        time.sleep(1)               # be polite: one page a second
+    if since:
+        rows = [r for r in rows if str(r[KEY_COL]) >= since]
+    return rows
 
 
 # ── Google Sheets ────────────────────────────────────────────────────────────
@@ -187,42 +225,40 @@ def sheets_session():
     return AuthorizedSession(creds)
 
 
-def _api(sid):
-    return f"https://sheets.googleapis.com/v4/spreadsheets/{sid}"
-
-
 def merge(existing: list[list], new_rows: list[dict]) -> list[list]:
-    """Upsert new_rows into a header+rows grid, keyed by Date. Pure, so it's testable."""
-    header = list(existing[0]) if existing and existing[0] else [DATE_COL]
-    if not header or header[0] != DATE_COL:
-        header = [DATE_COL] + [h for h in header if h != DATE_COL]
+    """Upsert new_rows into a header+rows grid keyed by KEY_COL, newest first. Pure."""
+    old_hdr = list(existing[0]) if existing and existing[0] else []
+    header = [KEY_COL] + [h for h in old_hdr if h != KEY_COL]
     table: dict[str, dict] = {}
     for r in existing[1:]:
-        if r and r[0]:
-            table[r[0]] = dict(zip(existing[0], r))
+        rec = dict(zip(old_hdr, r))
+        if rec.get(KEY_COL):
+            table[str(rec[KEY_COL])] = rec
     for row in new_rows:
         for k in row:
             if k not in header:
                 header.append(k)
-        table.setdefault(row[DATE_COL], {}).update(row)
+        table[str(row[KEY_COL])] = {**table.get(str(row[KEY_COL]), {}), **row}
     grid = [header]
-    for d in sorted(table):
-        grid.append(["" if table[d].get(h) is None else table[d].get(h) for h in header])
+    for k in sorted(table, reverse=True):
+        grid.append(["" if table[k].get(h) is None else table[k].get(h) for h in header])
     return grid
 
 
 def write_sheet(sid: str, rows: list[dict]) -> int:
+    api = f"https://sheets.googleapis.com/v4/spreadsheets/{sid}"
     s = sheets_session()
-    r = s.get(f"{_api(sid)}/values/{DATA_TAB}!A1:ZZZ",
+    r = s.get(f"{api}/values/{DATA_TAB}!A1:ZZ",
               params={"valueRenderOption": "UNFORMATTED_VALUE"})
     r.raise_for_status()
     grid = merge(r.json().get("values", []), rows)
-    s.post(f"{_api(sid)}/values/{DATA_TAB}!A1:ZZZ:clear").raise_for_status()
-    s.put(f"{_api(sid)}/values/{DATA_TAB}!A1", params={"valueInputOption": "RAW"},
+    s.post(f"{api}/values/{DATA_TAB}!A1:ZZ:clear").raise_for_status()
+    # RAW keeps 平均配速 "5:31" as text; USER_ENTERED would read it as 5 h 31 min.
+    s.put(f"{api}/values/{DATA_TAB}!A1", params={"valueInputOption": "RAW"},
           json={"values": grid}).raise_for_status()
     # Stamped last, so Meta only advances when the data write succeeded.
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    s.put(f"{_api(sid)}/values/{META_TAB}!A1:B2", params={"valueInputOption": "RAW"},
+    s.put(f"{api}/values/{META_TAB}!A1:B2", params={"valueInputOption": "RAW"},
           json={"values": [["last_sync_utc", "rows_written"], [now, len(rows)]]}
           ).raise_for_status()
     return len(grid) - 1
@@ -232,34 +268,31 @@ def write_sheet(sid: str, rows: list[dict]) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--days", type=int, default=int(os.environ.get("LOOKBACK_DAYS", 14)))
-    ap.add_argument("--start", help="YYYY-MM-DD, overrides --days (for backfill)")
-    ap.add_argument("--from-file", help="parse a saved RQ JSON response instead of fetching")
+    ap.add_argument("--days", type=int, default=int(os.environ.get("LOOKBACK_DAYS") or 14))
+    ap.add_argument("--all", action="store_true", help="read every page (full backfill)")
+    ap.add_argument("--from-file", help="parse a saved grid page instead of fetching")
     ap.add_argument("--dry-run", action="store_true", help="print rows, don't write the sheet")
-    ap.add_argument("--dump", action="store_true", help="print the raw RQ response and exit")
     a = ap.parse_args()
 
-    today = dt.datetime.now(TZ).date()
-    start = dt.date.fromisoformat(a.start) if a.start else today - dt.timedelta(days=a.days)
-
+    since = None if a.all else (dt.datetime.now(TZ).date()
+                                - dt.timedelta(days=a.days)).isoformat()
     try:
         if a.from_file:
             with open(a.from_file, encoding="utf-8") as f:
-                payload = json.load(f)
+                rows = parse_grid(f.read())
         else:
-            payload = fetch_rq(start, today)
-        if a.dump:
-            print(json.dumps(payload, ensure_ascii=False, indent=2)[:20000])
+            rows = fetch_rq(since)
+        if not rows:
+            print(f"No activities since {since}; nothing to write.")
             return 0
-        path, rows = extract_rows(payload)
-        print(f"Found {len(rows)} day(s) at {path}, {start} → {today}; "
-              f"columns: {', '.join(list(rows[0])[:12])}{' …' if len(rows[0]) > 12 else ''}")
+        print(f"Read {len(rows)} activit{'y' if len(rows) == 1 else 'ies'} "
+              f"({rows[-1][KEY_COL]} → {rows[0][KEY_COL]}); columns: {', '.join(rows[0])}")
         if a.dry_run:
-            for r in rows[-5:]:
+            for r in rows[:5]:
                 print(json.dumps(r, ensure_ascii=False))
             return 0
         total = write_sheet(os.environ["RQ_SHEET_ID"], rows)
-        print(f"Wrote {len(rows)} day(s); sheet now holds {total}.")
+        print(f"Wrote {len(rows)} row(s); {DATA_TAB} now holds {total}.")
         return 0
     except SyncError as e:
         print(f"::error::{e}", file=sys.stderr)
