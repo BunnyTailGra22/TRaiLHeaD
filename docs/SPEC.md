@@ -403,6 +403,45 @@ the road/trail split as a percentage of that week's EP.
 
 ## Recovery tab
 
+### 心率變異度 vs. 安靜心率 — HRV vs Resting HR
+
+HRV 看的是「今天」的即時身心狀態。把兩條線疊在一起看：最可靠的疲勞警訊，是「心率變異度下降、
+同時安靜心率上升」。The chart puts the two on one time axis, full width, directly above
+HRV Status.
+
+Built on the Recovery Vitals dense daily grid. HRV joins that grid as `HRV_VITAL`
+(bad = −1, sdFloor 2 ms) but **not** `VITAL_ORDER`, so it never enters the Vitals chart or
+the watch-day count.
+
+```
+lines      hrv7, rhr7 = mean of the trailing 7 calendar days INCLUDING tonight, ≥4 nights
+           (rhr7 is the Resting HR tracker's own figure; hrv7 is built identically)
+baseline   trailing 30 days STRICTLY BEFORE the night, median ± max(SD, sdFloor), ≥10 nights
+z          sign-normalised, positive = toward worse recovery
+           hrvZ = −(hrv − median) / spread      rhrZ = +(rhr − median) / spread
+warning    hrvZ ≥ 1 AND rhrZ ≥ 1 on the same night          (FATIGUE_Z = 1)
+one-sided  exactly one of the two ≥ 1 — tooltip only, not washed
+not scored either reading or either baseline missing
+```
+
+| Element | Encoding |
+|---|---|
+| HRV 7-d mean | mauve `--hrv`, solid, left axis |
+| RHR 7-d mean | rose `--rhr`, dashed, right axis |
+| Nightly dots | translucent ● HRV · ■ RHR; on a warning night full colour, larger, HRV ▼ · RHR ▲ |
+| Warning night | vertical wash `--shade-fatigue`, one category wide |
+
+Stat cards: latest HRV (% vs its 30-day median), latest RHR (bpm vs its 30-day median),
+**今日訊號 Signal** — the latest night with both scored, its age when older than 2 days, the
+run length when warnings are consecutive, greyed when older than 7 days — and **警訊夜數**,
+warning nights out of scored nights in scope. Scope 4 / 8 / 13 / 26 wk (default 8),
+computed over full history then sliced.
+
+Reading: a single warning night after a long day is the expected one-night cost of the run
+([RECOVERY-PATTERN.md](RECOVERY-PATTERN.md)); consecutive warning nights, or one with no hard
+session behind it, are the signal. The 7-day lines can differ from Garmin's own `7d Avg (ms)`
+on the HRV Status chart by rounding and by nights Garmin excludes.
+
 ### HRV Status — Overnight HRV vs Baseline Range
 
 Straight from Garmin — nothing is derived. Plots nightly `Overnight HRV (ms)` against

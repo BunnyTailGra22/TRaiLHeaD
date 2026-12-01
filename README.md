@@ -51,6 +51,7 @@ same render path as real data.
 | | |
 |---|---|
 | Sleep Duration → Score | Sleep Consistency |
+| 心率變異度 vs. 安靜心率 — HRV vs Resting HR, fatigue warning when HRV ↓ and RHR ↑ (full width) | |
 | HRV Status | Recovery Vitals |
 | Body Composition — one metric, or two on twin axes (full width) | |
 
