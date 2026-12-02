@@ -51,7 +51,7 @@ same render path as real data.
 | | |
 |---|---|
 | Sleep Duration → Score | Sleep Consistency |
-| 心率變異度 vs. 安靜心率 — HRV vs Resting HR, fatigue warning when HRV ↓ and RHR ↑ | Body Composition — one metric, or two on twin axes |
+| 心率變異度 vs. 安靜心率 — HRV vs Resting HR, fatigue warning when HRV ↓ and RHR ↑ | Body Composition — one metric, or two on twin axes; 4 / 8 / 13 wk scope |
 
 HRV Status and Recovery Vitals are still in the page but hidden (`display:none` on their
 row); remove that to bring them back.
