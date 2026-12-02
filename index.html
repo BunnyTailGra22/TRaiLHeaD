@@ -30,6 +30,7 @@
   --tip-bg: #f9f6f1; --tip-title: #453f37;
   --shade-recovery: rgba(179,116,110,0.11);
   --shade-strained: rgba(143,63,56,0.16);
+  --shade-fatigue: rgba(171,90,82,0.16);   /* HRV ↓ + RHR ↑ night wash */
   --road: #5f7d8c; --trail: #8a9a5b;   /* deepened for contrast on white */
   --y2024: #5f7d8c; --y2025: #8a9a5b; --y2026: #a5602a;  /* spread on lightness+hue */
   --hrv: #9c8196; --sleep: #6f97a6; --weight: #b39555; --spo2: #7f9d78;
@@ -51,6 +52,7 @@ html[data-theme="dark"] {
   --tip-bg: #312d28; --tip-title: #ece6dd;
   --shade-recovery: rgba(199,132,126,0.14);
   --shade-strained: rgba(176,78,70,0.20);
+  --shade-fatigue: rgba(208,126,118,0.20);
   --road: #7fa3b5; --trail: #a6b974;
   --y2024: #7fa3b5; --y2025: #a6b974; --y2026: #cd7e3c;
   --hrv: #bb9db3; --sleep: #8fb8c7; --weight: #d0b069; --spo2: #9bbb93;
@@ -156,6 +158,8 @@ main { padding: 20px 24px; }
    its chart, so bio-box gets that height back to keep the two plot areas level. */
 #bio-box   { height: 330px; }
 #vitals-box { height: 280px; }
+/* HRV vs Resting HR: full-width row above HRV Status. */
+#hrvrhr-box { height: 300px; }
 #body-box  { height: 260px; }
 #raster-box { height: 420px; }
 #perf-box  { height: 420px; }
@@ -222,7 +226,10 @@ main { padding: 20px 24px; }
 .info-pop dt:first-of-type { margin-top: 0; }
 .info-pop dd { color: var(--muted); }
 .info-pop i { font-style: normal; }
-.shape-key [hidden] { display: none !important; }   /* .shape-key span would override it */
+.shape-key [hidden] { display: none !important; }
+/* A wash swatch for the shape key — a filled square, since the wash is an area, not a mark. */
+.shape-key i.wash-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+  background: var(--shade-fatigue); border: 1px solid var(--rhr); }   /* .shape-key span would override it */
 
 /* Static reference figure — a PNG, not a canvas, so it scales by width alone. */
 .static-figure { display: block; max-width: 760px; margin: 0 auto; }
@@ -282,6 +289,7 @@ main { padding: 20px 24px; }
   #cumul-box, #monthly-box, #rolling-box, #garminload-box, #box-box, #focus-box { height: 240px; }
   #bio-box   { height: 240px; }
   #vitals-box { height: 260px; }
+  #hrvrhr-box { height: 260px; }
 }
 
 /* ── PHONE (≤ 600px) ───────────────────────────────────────────────────── */
@@ -307,6 +315,7 @@ main { padding: 20px 24px; }
   #cumul-box, #monthly-box, #rolling-box, #garminload-box, #box-box, #focus-box { height: 220px; }
   #bio-box   { height: 220px; }
   #vitals-box { height: 240px; }
+  #hrvrhr-box { height: 240px; }
 
   /* Bio stat — 2 columns */
   .bio-stat-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -653,6 +662,42 @@ main { padding: 20px 24px; }
 
   </div><!-- /two-col -->
 
+  <!-- HRV vs RESTING HR (full width, directly above HRV Status). The two autonomic
+       readings on one time axis: the fatigue warning is the night they move apart —
+       HRV down AND resting HR up, each against its own 30-day baseline. -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <div class="title-wrap">
+        <div class="section-title" style="margin:0">心率變異度 vs. 安靜心率 — HRV vs Resting HR</div>
+        <button type="button" class="info-btn" aria-label="About this chart" aria-expanded="false" aria-controls="hrvrhr-info">i</button>
+        <div class="info-pop" id="hrvrhr-info"></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div class="shape-key">
+          <span><i class="wash-sw"></i>疲勞警訊 Fatigue warning</span>
+          <span><i style="color:var(--hrv)">▼</i>HRV ↓</span>
+          <span><i style="color:var(--rhr)">▲</i>RHR ↑</span>
+        </div>
+        <div id="hrvrhr-note" style="font-size:11px;color:var(--muted)"></div>
+        <div class="range-pills" id="hrvrhr-scope-pills">
+          <div class="rpill" data-weeks="4">4 wk</div>
+          <div class="rpill active" data-weeks="8">8 wk</div>
+          <div class="rpill" data-weeks="13">13 wk</div>
+          <div class="rpill" data-weeks="26">26 wk</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bio-stat-grid" id="hrvrhr-stat-cards">
+      <div class="bio-stat"><div class="bs-icon">〰️</div><div class="bs-label">Overnight HRV</div><div class="bs-value" id="hrsv-hrv" style="color:var(--hrv)">—</div><div class="bs-sub" id="hrss-hrv">ms</div></div>
+      <div class="bio-stat"><div class="bs-icon">❤️</div><div class="bs-label">Resting HR</div><div class="bs-value" id="hrsv-rhr" style="color:var(--rhr)">—</div><div class="bs-sub" id="hrss-rhr">bpm</div></div>
+      <div class="bio-stat"><div class="bs-icon">🚦</div><div class="bs-label">今日訊號 Signal</div><div class="bs-value" id="hrsv-signal" style="font-size:18px">—</div><div class="bs-sub" id="hrss-signal">latest night</div></div>
+      <div class="bio-stat"><div class="bs-icon">⚠️</div><div class="bs-label">警訊夜數 Warning nights</div><div class="bs-value" id="hrsv-count">—</div><div class="bs-sub" id="hrss-count">in scope</div></div>
+    </div>
+
+    <div class="chart-box" id="hrvrhr-box"><canvas id="hrvrhr-chart"></canvas></div>
+  </div>
+
   <!-- ROW 2: HRV STATUS + RECOVERY VITALS (side by side) -->
   <div class="two-col">
 
@@ -791,7 +836,8 @@ const TH = () => {
   return { text:v('--text'), muted:v('--muted'), border:v('--border'),
            card:v('--card'), bg:v('--bg'), grid:v('--grid'), band:v('--band'),
            tipBg:v('--tip-bg'), tipTitle:v('--tip-title'), vo2:v('--vo2'),
-           recovery:v('--shade-recovery'), strained:v('--shade-strained') };
+           recovery:v('--shade-recovery'), strained:v('--shade-strained'),
+           fatigue:v('--shade-fatigue'), hrv:v('--hrv'), rhr:v('--rhr') };
 };
 const rgba = (hex, a) => {
   const h = String(hex).trim().replace('#','');
@@ -1320,6 +1366,7 @@ function renderAll(sessions, sleepMap) {
   renderBoxChart(sessions);
   renderLoadTable(sessions);
   renderLongRunTable(sessions);
+  renderHrvRhr(sleepMap);
   renderHrvStatus(sleepMap);
   renderVitals(sleepMap);
   renderSleepRaster(sleepMap);
@@ -2662,6 +2709,10 @@ const VITALS = {
           bad:+1, dp:1, sdFloor:0.3, pad:0.5 },
 };
 const VITAL_ORDER     = ['rhr','spo2','resp'];
+// HRV rides on the same dense grid and the same 30-day baseline, for the HRV vs Resting HR
+// chart only. It is deliberately NOT in VITAL_ORDER, so it never enters the Vitals chart or
+// the watch-day count. Low HRV is the bad direction, so bad = -1.
+const HRV_VITAL = { key:'hrv', label:'Overnight HRV', short:'HRV', unit:'ms', bad:-1, dp:0, sdFloor:2 };
 const VITAL_BASE_WIN  = 30;   // trailing baseline window, in DAYS
 const VITAL_MIN_N     = 10;   // min non-null days required in that window
 const VITAL_BAND_FILL = TH().band;   // same warm grey as the other bands
@@ -2932,11 +2983,12 @@ function vitalSeries(sleepMap) {
     const dk = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     const rec = sleepMap[dk] || {};
     grid.push({ date: new Date(d),      // COPY — pushing `d` would give every row one mutated date
-                rhr: rec.rhr ?? null, spo2: rec.spo2 ?? null, resp: rec.resp ?? null });
+                rhr: rec.rhr ?? null, spo2: rec.spo2 ?? null, resp: rec.resp ?? null,
+                hrv: rec.hrv ?? null });
   }
 
-  VITAL_ORDER.forEach(k => {
-    const v = VITALS[k];
+  [...VITAL_ORDER.map(k => VITALS[k]), HRV_VITAL].forEach(v => {
+    const k = v.key;
     const stats = rollingStats(grid.map(g => g[k]), VITAL_BASE_WIN, VITAL_MIN_N);
     grid.forEach((g, i) => {
       const s = stats[i];
@@ -2952,6 +3004,10 @@ function vitalSeries(sleepMap) {
     });
   });
   annotateRhr7(grid);   // 7-day rolling RHR tracker rides on the same dense daily grid
+  // HRV's 7-day line, built exactly like rhr7 so the two lines on the HRV vs Resting HR
+  // chart are the same kind of number.
+  const hrvVals = grid.map(g => g.hrv);
+  grid.forEach((g, i) => { g.hrv7 = meanWindow(hrvVals, i, RHR7_WIN, RHR7_MIN_N); });
   _vitalGridSrc = sleepMap;
   return (_vitalGrid = grid);
 }
@@ -2965,6 +3021,230 @@ const isWatchDay = g => {
   if (scored.length < 3) return null;
   return scored.filter(k => g[k+'Z'] >= 1).length >= 2;
 };
+
+// ── HRV vs RESTING HR ─────────────────────────────────────────────────────────
+// 心率變異度 vs. 安靜心率. HRV reads TODAY's autonomic state; laid over resting HR, the most
+// reliable fatigue warning is the two moving apart — HRV down while resting HR goes up.
+// Both are judged on the Vitals grid's own 30-day baseline (trailing, strictly before the
+// night, median ± SD, ≥10 nights), as sign-normalised z: positive = toward worse recovery.
+//   fatigue warning  hrvZ ≥ 1 AND rhrZ ≥ 1 on the same night
+//   one-sided        only one of the two ≥ 1 — named in the tooltip, not washed
+// The lines are 7-day means (trailing, including tonight, ≥4 nights), so they show where
+// the week is heading; the dots are the nights themselves.
+const FATIGUE_Z = 1;
+let _hrvRhrChart = null;
+let _hrvRhrWeeks = 8;          // 4 / 8 / 13 / 26
+
+// 'warn' | 'hrv' | 'rhr' | 'clear' | null (not scored: either z missing)
+const fatigueSignal = g => {
+  if (g.hrvZ == null || g.rhrZ == null) return null;
+  const h = g.hrvZ >= FATIGUE_Z, r = g.rhrZ >= FATIGUE_Z;
+  return h && r ? 'warn' : h ? 'hrv' : r ? 'rhr' : 'clear';
+};
+const FATIGUE_SIGNAL = {
+  warn:  { label:'疲勞警訊',   en:'Fatigue warning', color:'#ab5a52' },
+  hrv:   { label:'HRV ↓ only', en:'one-sided',       color:'#c08552' },
+  rhr:   { label:'RHR ↑ only', en:'one-sided',       color:'#c08552' },
+  clear: { label:'無警訊',     en:'Clear',           color:'#7f9d78' },
+};
+
+// Vertical washes behind every fatigue-warning night, one category wide.
+const _fatigueWash = {
+  id: 'fatigueWash',
+  beforeDatasetsDraw(chart, args, o) {
+    const idx = o && o.nights;
+    if (!idx || !idx.length) return;
+    const { ctx, chartArea: a, scales: { x } } = chart;
+    const step = x.max > x.min ? (x.getPixelForValue(x.max) - x.getPixelForValue(x.min)) / (x.max - x.min) : a.width;
+    ctx.save();
+    ctx.fillStyle = TH().fatigue;
+    idx.forEach(i => {
+      const c  = x.getPixelForValue(i);
+      const x0 = Math.max(a.left, c - step / 2), x1 = Math.min(a.right, c + step / 2);
+      ctx.fillRect(x0, a.top, Math.max(x1 - x0, 2), a.bottom - a.top);
+    });
+    ctx.restore();
+  },
+};
+
+function renderHrvRhr(sleepMap) {
+  const canvas = document.getElementById('hrvrhr-chart');
+  if (!canvas || !sleepMap) return;
+  // Full history first, then slice — the 30-day baseline is warm at the left edge.
+  const all    = vitalSeries(sleepMap);
+  const series = all.slice(Math.max(0, all.length - _hrvRhrWeeks * 7));
+  const phone  = isPhone();
+  const dstr   = d => d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const labels = series.map(g => dstr(g.date));
+  const sig    = series.map(fatigueSignal);
+  const warnIdx = sig.map((s, i) => s === 'warn' ? i : -1).filter(i => i >= 0);
+
+  // Consecutive warning nights ending at series[i] (a night with no score breaks the run).
+  const streakAt = i => { let n = 0; while (i >= 0 && sig[i] === 'warn') { n++; i--; } return n; };
+
+  // ── stat cards ──
+  const set = (id, txt, color) => {
+    const el = document.getElementById(id); if (!el) return;
+    el.textContent = txt; if (color !== undefined) el.style.color = color;
+  };
+  const rev = [...series].reverse();
+  const pct = (v, m) => `${v >= m ? '+' : '−'}${Math.abs((v - m) / m * 100).toFixed(0)}%`;
+  const gH = rev.find(g => g.hrv != null), gR = rev.find(g => g.rhr != null);
+  set('hrsv-hrv', gH ? gH.hrv.toFixed(0) : '—');
+  set('hrss-hrv', 'ms' + (gH ? ' · ' + dstr(gH.date) : '')
+    + (gH && gH.hrvMed != null ? ` · ${pct(gH.hrv, gH.hrvMed)} vs 30-d` : ''));
+  set('hrsv-rhr', gR ? gR.rhr.toFixed(0) : '—');
+  set('hrss-rhr', 'bpm' + (gR ? ' · ' + dstr(gR.date) : '')
+    + (gR && gR.rhrMed != null ? ` · ${gR.rhr >= gR.rhrMed ? '+' : '−'}${Math.abs(gR.rhr - gR.rhrMed).toFixed(0)} vs 30-d` : ''));
+
+  // Signal = the latest night where BOTH are scored. Never the scope's last row by default —
+  // that is usually today, with no night in it yet — and say how old it is.
+  let li = -1;
+  for (let i = series.length - 1; i >= 0; i--) if (sig[i]) { li = i; break; }
+  if (li < 0) {
+    set('hrsv-signal', '—', 'var(--muted)');
+    set('hrss-signal', 'needs HRV + RHR and a 30-day baseline');
+  } else {
+    const S = FATIGUE_SIGNAL[sig[li]], g = series[li];
+    const age = Math.round((Date.now() - g.date.getTime()) / 86400000);
+    set('hrsv-signal', S.label, age > 7 ? VD_NONE : S.color);
+    const run = sig[li] === 'warn' ? streakAt(li) : 0;
+    set('hrss-signal', `${S.en} · ${dstr(g.date)}` + (run > 1 ? ` · ${run} nights running` : '')
+      + (age > 2 ? ` · ${age} d ago` : ''));
+  }
+  const scored = sig.filter(Boolean).length;
+  set('hrsv-count', scored ? String(warnIdx.length) : '—',
+      warnIdx.length ? FATIGUE_SIGNAL.warn.color : 'var(--text)');
+  set('hrss-count', scored ? `of ${scored} scored nights` : 'no scored nights');
+
+  const noteEl = document.getElementById('hrvrhr-note');
+  if (noteEl) {
+    const nights = series.filter(g => g.hrv != null || g.rhr != null).length;
+    noteEl.textContent = nights
+      ? `${nights} nights · ${warnIdx.length} warning · baseline 30 d · lines 7-d mean`
+      : 'No HRV / RHR data in scope';
+  }
+
+  // ── datasets ──
+  const T = TH(), cH = T.hrv, cR = T.rhr;
+  const dotR = phone ? 2.5 : 3, warnR = phone ? 4.5 : 5.5;
+  const datasets = [
+    { label:'HRV · 7-d mean', data: series.map(g => g.hrv7 ?? null), yAxisID:'y',
+      borderColor:cH, backgroundColor:cH, borderWidth:2, pointRadius:0, pointHoverRadius:0,
+      pointStyle:'line', tension:0.3, spanGaps:false, order:2 },
+    { label:'RHR · 7-d mean', data: series.map(g => g.rhr7 ?? null), yAxisID:'y1',
+      borderColor:cR, backgroundColor:cR, borderWidth:2, borderDash:[6,4], pointRadius:0,
+      pointHoverRadius:0, pointStyle:'line', tension:0.3, spanGaps:false, order:2 },
+    // DOTS ONLY. A warning night turns its dot into the direction it moved — HRV ▼, RHR ▲ —
+    // full colour and larger, so the warning reads without the wash and without colour.
+    { label:'HRV · nightly', data: series.map(g => g.hrv ?? null), yAxisID:'y', showLine:false,
+      borderColor:cH, backgroundColor:cH,
+      pointStyle: sig.map(s => s === 'warn' ? 'triangle' : 'circle'),
+      pointRotation: sig.map(s => s === 'warn' ? 180 : 0),
+      pointRadius: sig.map(s => s === 'warn' ? warnR : dotR), pointHoverRadius:6,
+      pointBackgroundColor: sig.map(s => s === 'warn' ? cH : rgba(cH, 0.45)),
+      pointBorderColor: sig.map(s => s === 'warn' ? cH : rgba(cH, 0.7)), order:1 },
+    { label:'RHR · nightly', data: series.map(g => g.rhr ?? null), yAxisID:'y1', showLine:false,
+      borderColor:cR, backgroundColor:cR,
+      pointStyle: sig.map(s => s === 'warn' ? 'triangle' : 'rect'),
+      pointRadius: sig.map(s => s === 'warn' ? warnR : dotR), pointHoverRadius:6,
+      pointBackgroundColor: sig.map(s => s === 'warn' ? cR : rgba(cR, 0.45)),
+      pointBorderColor: sig.map(s => s === 'warn' ? cR : rgba(cR, 0.7)), order:1 },
+  ];
+
+  const opts = chartOpts({});
+  delete opts.plugins.legend.labels.pointStyle;    // each entry shows its own: line, ●, ■
+  opts.plugins.legend.labels.generateLabels = chart =>
+    Chart.defaults.plugins.legend.labels.generateLabels(chart).map(l => {
+      const ds = chart.data.datasets[l.datasetIndex];
+      // nightly entries: the plain marker, not the per-point array's first element
+      if (ds.label.endsWith('nightly'))
+        return { ...l, pointStyle: ds.label.startsWith('HRV') ? 'circle' : 'rect', rotation:0,
+                 fillStyle: ds.borderColor, strokeStyle: ds.borderColor };
+      return { ...l, lineDash: ds.borderDash || [] };
+    });
+  opts.plugins.fatigueWash = { nights: warnIdx };
+  // Each axis names its metric, so a side is never read by colour alone — kept on phones.
+  const axisTitle = t => ({ display:true, text:t, color:T.muted, font:{ size: phone ? 10 : 11 } });
+  opts.scales.x = darkScale({ ticks:{ color:T.muted, font:{size: phone?10:11}, maxRotation:0,
+    autoSkip:true, maxTicksLimit: phone ? 5 : 12 } });
+  opts.scales.y = darkScale({ position:'left', beginAtZero:false, grace:'8%',
+    ticks:{ color:cH, font:{size: phone?10:11} }, title: axisTitle('HRV (ms) — solid') });
+  opts.scales.y1 = darkScale({ position:'right', beginAtZero:false, grace:'8%',
+    grid:{ drawOnChartArea:false }, ticks:{ color:cR, font:{size: phone?10:11}, precision:0 },
+    title: axisTitle('RHR (bpm) — dashed') });
+
+  const zTxt = (z, unit, v, m, dp) => (v == null ? '—' : v.toFixed(dp) + ' ' + unit)
+    + (m != null && v != null ? ` (${v >= m ? '+' : '−'}${Math.abs(v - m).toFixed(dp)} vs 30-d median`
+      + (z != null ? `, ${z >= 0 ? '+' : ''}${z.toFixed(1)} SD worse` : '') + ')' : '');
+  opts.plugins.tooltip.displayColors = false;
+  opts.plugins.tooltip.filter = (item, i) => i === 0;     // one tooltip body per night
+  opts.plugins.tooltip.callbacks = {
+    title: items => series[items[0].dataIndex].date
+      .toLocaleDateString('en-US',{ weekday:'short', month:'short', day:'numeric', year:'numeric' }),
+    label: item => {
+      const g = series[item.dataIndex], s = sig[item.dataIndex];
+      const out = [
+        'HRV: ' + zTxt(g.hrvZ, 'ms', g.hrv, g.hrvMed, 0),
+        'RHR: ' + zTxt(g.rhrZ, 'bpm', g.rhr, g.rhrMed, 0),
+        `7-d mean: HRV ${g.hrv7 != null ? g.hrv7.toFixed(0) : '—'} ms · RHR ${g.rhr7 != null ? g.rhr7.toFixed(1) : '—'} bpm`,
+      ];
+      if (s) {
+        const S = FATIGUE_SIGNAL[s];
+        out.push((s === 'warn' ? '⚠ ' : '') + `${S.label} — ${S.en}`
+          + (s === 'warn' && streakAt(item.dataIndex) > 1 ? ` · ${streakAt(item.dataIndex)} nights running` : ''));
+      } else out.push('Not scored — needs both readings and a 30-day baseline');
+      return out;
+    },
+  };
+
+  if (_hrvRhrChart) _hrvRhrChart.destroy();
+  _hrvRhrChart = new Chart(canvas.getContext('2d'), {
+    type:'line', data:{ labels, datasets }, options: opts, plugins:[_fatigueWash],
+  });
+}
+
+document.querySelectorAll('#hrvrhr-scope-pills .rpill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('#hrvrhr-scope-pills .rpill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    _hrvRhrWeeks = parseInt(p.dataset.weeks);
+    if (_sleepMap) renderHrvRhr(_sleepMap);
+  });
+});
+
+(function buildHrvRhrGlossary() {
+  const el = document.getElementById('hrvrhr-info');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="info-head">心率變異度 vs. 安靜心率</div>
+    <div class="info-lead">HRV 看的是「今天」的即時身心狀態。把兩條線疊在一起看：最可靠的疲勞警訊，
+      是「心率變異度下降、同時安靜心率上升」。</div>
+    <dl>
+      <dt>${glossRule('var(--hrv)', 'solid', 2)} HRV · 7-d mean (left axis)</dt>
+      <dd>Mean overnight HRV over the trailing 7 days including tonight, at least
+        ${RHR7_MIN_N} nights. Dots are the nights themselves.</dd>
+      <dt>${glossRule('var(--rhr)', 'dashed', 2)} RHR · 7-d mean (right axis)</dt>
+      <dd>The same window over resting HR — the same figure as the Resting HR tracker's 7-day
+        average, so the two lines are the same kind of number.</dd>
+      <dt>Baseline</dt>
+      <dd>Each night is judged against its own trailing ${VITAL_BASE_WIN} days (strictly before
+        the night, median ± SD, at least ${VITAL_MIN_N} nights) — the Recovery Vitals baseline.
+        HRV's SD is floored at ${HRV_VITAL.sdFloor} ms.</dd>
+      <dt><i class="wash-sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--shade-fatigue);border:1px solid var(--rhr)"></i>
+        疲勞警訊 Fatigue warning</dt>
+      <dd>HRV at least ${FATIGUE_Z} SD below its baseline <b>and</b> RHR at least ${FATIGUE_Z} SD
+        above its own, on the same night. The night is washed, its HRV dot turns ${glossSw('var(--hrv)','▼')}
+        and its RHR dot ${glossSw('var(--rhr)','▲')}.</dd>
+      <dt>One-sided night</dt>
+      <dd>Only one of the two is off. Named in the tooltip, not washed — one marker alone is a
+        far weaker signal than both together.</dd>
+      <dt>Reading it</dt>
+      <dd>A single warning night after a long day is the expected cost of the run: in this data
+        recovery is a one-night event (RECOVERY-PATTERN.md). Consecutive warning nights, or one
+        with no hard session behind it, are what deserve a lighter day.</dd>
+    </dl>`;
+})();
 
 function renderVitals(sleepMap) {
   const canvas = document.getElementById('vitals-chart');
@@ -3592,7 +3872,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   // Charts built while their panel was display:none render at 0×0 — re-render on show.
   if (name === 'recovery') {
-    if (_sleepMap) { renderHrvStatus(_sleepMap); renderVitals(_sleepMap);
+    if (_sleepMap) { renderHrvRhr(_sleepMap); renderHrvStatus(_sleepMap); renderVitals(_sleepMap);
                      renderSleepRaster(_sleepMap); renderSleepPerf(_sleepMap); }
     renderBodyComp();
   } else if (name === 'training' && _sessions.length) renderAll(_sessions, _sleepMap);
@@ -3677,7 +3957,9 @@ function loadSampleData() {
     rhrWalk  = Math.min(62, Math.max(42, rhrWalk));        // a guard rail, never the shape
     sleepMap[dkey(d)] = {
       rhr:        Math.round(rhrWalk),
-      hrv:        Math.round(rnd(30,75)),
+      // HRV moves against RHR, as it does on a real watch, so the HRV vs Resting HR chart
+      // has a relationship to show; the noise keeps one-sided nights common.
+      hrv:        Math.round(Math.min(90, Math.max(25, 55 - (rhrWalk - RHR_SAMPLE_MEAN) * 4 + rnd(-9, 9)))),
       sleepMins:  Math.round(rnd(300,520)),
       sleepScore: Math.round(rnd(45,90)),
       spo2:       Math.round(rnd(93,99)*10)/10,
