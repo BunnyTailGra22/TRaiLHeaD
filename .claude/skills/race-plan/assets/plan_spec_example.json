@@ -1,0 +1,826 @@
+{
+ "_comment": "Example spec from the 2026-12-23 5K block. Copy, edit, render with scripts/render_plan_png.py; export Garmin workouts with scripts/export_garmin_plan.py.",
+ "lang": "zh",
+ "output": "race_plan.png",
+ "race": {
+  "name": "5K",
+  "date": "2026-12-23",
+  "distance_m": 5000,
+  "goal": "22:50",
+  "rp": "4:35"
+ },
+ "headline": "12/23 5K：3K 測驗 13:19，目標 22:50（4:35/km）",
+ "subtitle": "依你的 Garmin 紀錄量身規劃（12/1 更新）· 今日訓練準備度 80 · 距比賽 22 天",
+ "volume": {
+  "title": "週跑量：12/7 週到 45 km 高峰，之後減量",
+  "note": "淺灰＝實際（Garmin），深灰＝計畫；週一起算",
+  "weeks": [
+   "10/26",
+   "11/2",
+   "11/9",
+   "11/16",
+   "11/23",
+   "11/30",
+   "12/7",
+   "12/14",
+   "12/21"
+  ],
+  "labels": [
+   "實際",
+   "實際",
+   "實際",
+   "實際",
+   "恢復週",
+   "測驗週",
+   "高峰",
+   "減量",
+   "比賽週"
+  ],
+  "km": [
+   55.8,
+   48.9,
+   49.3,
+   52.7,
+   28.1,
+   36,
+   45,
+   36,
+   15
+  ],
+  "planned_from": 5
+ },
+ "calendar": {
+  "title": "每日課表：顏色＝當天主要刺激的能量系統",
+  "note": "RP＝5K 目標配速 4:35/km：12/1 3K 13:19 × 1.72 ＝ 22:53（Riegel 推算）",
+  "start": "2026-11-23",
+  "today": "2026-12-01",
+  "after_race_label": "賽後\n輕鬆恢復",
+  "days": [
+   {
+    "date": "2026-11-23",
+    "kind": "past",
+    "tag": "休息",
+    "detail": "已完成"
+   },
+   {
+    "date": "2026-11-24",
+    "kind": "past",
+    "tag": "休息",
+    "detail": "已完成"
+   },
+   {
+    "date": "2026-11-25",
+    "kind": "past",
+    "tag": "輕鬆",
+    "detail": "9.1 km\nHR 147 偏高"
+   },
+   {
+    "date": "2026-11-26",
+    "kind": "past",
+    "tag": "輕鬆",
+    "detail": "5.9 km\nHR 141"
+   },
+   {
+    "date": "2026-11-27",
+    "kind": "past",
+    "tag": "休息",
+    "detail": "已完成"
+   },
+   {
+    "date": "2026-11-28",
+    "kind": "past",
+    "tag": "輕鬆",
+    "detail": "13.1 km\n99' HR 126"
+   },
+   {
+    "date": "2026-11-29",
+    "kind": "past",
+    "tag": "健行",
+    "detail": "12.1 km\n9.6 h 低強度"
+   },
+   {
+    "date": "2026-11-30",
+    "kind": "past",
+    "tag": "休息",
+    "detail": "未跑"
+   },
+   {
+    "date": "2026-12-01",
+    "kind": "past",
+    "tag": "3K 測驗",
+    "detail": "13:19\n4:26/km"
+   },
+   {
+    "date": "2026-12-02",
+    "kind": "strength",
+    "tag": "肌力",
+    "detail": "30'\n下肢＋核心"
+   },
+   {
+    "date": "2026-12-03",
+    "kind": "base",
+    "tag": "輕鬆",
+    "detail": "尼希米\n輕鬆坡",
+    "garmin": {
+     "name": "Easy 40min",
+     "description": "Easy, HR < 140; walk climbs if HR goes over",
+     "steps": [
+      {
+       "type": "interval",
+       "time": "40:00",
+       "hr": [
+        110,
+        140
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-04",
+    "kind": "rest",
+    "tag": "休息",
+    "detail": ""
+   },
+   {
+    "date": "2026-12-05",
+    "kind": "lt2",
+    "tag": "閾值",
+    "detail": "2×10'\n4:50–5:00",
+    "garmin": {
+     "name": "Threshold 2x10",
+     "description": "WU 15' + 4 strides; 2 x 10' @ 4:50-5:00/km, 2' jog; CD 10'",
+     "steps": [
+      {
+       "type": "warmup",
+       "time": "15:00",
+       "hr": [
+        110,
+        140
+       ],
+       "note": "Then drills 3-5 min"
+      },
+      {
+       "repeat": 4,
+       "skip_last": false,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "0:20",
+         "note": "Stride: fast but relaxed"
+        },
+        {
+         "type": "recovery",
+         "time": "1:00"
+        }
+       ]
+      },
+      {
+       "repeat": 2,
+       "skip_last": true,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "10:00",
+         "pace": [
+          "5:00",
+          "4:50"
+         ],
+         "note": "Comfortably hard, HR ~152-160"
+        },
+        {
+         "type": "recovery",
+         "time": "2:00"
+        }
+       ]
+      },
+      {
+       "type": "cooldown",
+       "time": "10:00"
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-06",
+    "kind": "base",
+    "tag": "長跑",
+    "detail": "11 km\n平路輕鬆",
+    "garmin": {
+     "name": "Long 11km",
+     "description": "Flat, HR < 140",
+     "steps": [
+      {
+       "type": "interval",
+       "distance": "11km",
+       "hr": [
+        110,
+        140
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-07",
+    "kind": "vo2",
+    "tag": "間歇",
+    "detail": "5×1K\n4:28–4:33",
+    "garmin": {
+     "name": "5x1K 4:30",
+     "description": "WU 15' + 4 strides; 5 x 1 km @ 4:28-4:33/km, 2' jog; CD 10'",
+     "steps": [
+      {
+       "type": "warmup",
+       "time": "15:00",
+       "hr": [
+        110,
+        140
+       ],
+       "note": "Then drills 3-5 min"
+      },
+      {
+       "repeat": 4,
+       "skip_last": false,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "0:20",
+         "note": "Stride: fast but relaxed"
+        },
+        {
+         "type": "recovery",
+         "time": "1:00"
+        }
+       ]
+      },
+      {
+       "repeat": 5,
+       "skip_last": true,
+       "steps": [
+        {
+         "type": "interval",
+         "distance": "1km",
+         "pace": [
+          "4:33",
+          "4:28"
+         ],
+         "note": "VO2max: hard and even"
+        },
+        {
+         "type": "recovery",
+         "time": "2:00"
+        }
+       ]
+      },
+      {
+       "type": "cooldown",
+       "time": "10:00"
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-08",
+    "kind": "base",
+    "tag": "輕鬆",
+    "detail": "8 km",
+    "garmin": {
+     "name": "Easy 8km",
+     "description": "HR < 140",
+     "steps": [
+      {
+       "type": "interval",
+       "distance": "8km",
+       "hr": [
+        110,
+        140
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-09",
+    "kind": "strength",
+    "tag": "肌力",
+    "detail": "30'"
+   },
+   {
+    "date": "2026-12-10",
+    "kind": "base",
+    "tag": "輕鬆",
+    "detail": "40' 平路\n+6 加速跑",
+    "strides": true,
+    "garmin": {
+     "name": "Easy 40min + 6 strides",
+     "description": "Flat, HR < 140, then 6 strides",
+     "steps": [
+      {
+       "type": "interval",
+       "time": "40:00",
+       "hr": [
+        110,
+        140
+       ]
+      },
+      {
+       "repeat": 6,
+       "skip_last": false,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "0:20",
+         "note": "Stride: fast but relaxed"
+        },
+        {
+         "type": "recovery",
+         "time": "1:00"
+        }
+       ]
+      },
+      {
+       "type": "cooldown",
+       "time": "3:00"
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-11",
+    "kind": "rest",
+    "tag": "休息",
+    "detail": ""
+   },
+   {
+    "date": "2026-12-12",
+    "kind": "lt2",
+    "tag": "閾值",
+    "detail": "12×400\n1:58 休 30\"",
+    "garmin": {
+     "name": "12x400 1:58 r30s",
+     "description": "WU 15' + 4 strides; 12 x 400 m @ 4:50-5:00/km (1:56-2:00), 30 s rest; CD 10'",
+     "steps": [
+      {
+       "type": "warmup",
+       "time": "15:00",
+       "hr": [
+        110,
+        140
+       ],
+       "note": "Then drills 3-5 min"
+      },
+      {
+       "repeat": 4,
+       "skip_last": false,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "0:20",
+         "note": "Stride: fast but relaxed"
+        },
+        {
+         "type": "recovery",
+         "time": "1:00"
+        }
+       ]
+      },
+      {
+       "repeat": 12,
+       "skip_last": true,
+       "steps": [
+        {
+         "type": "interval",
+         "distance": "400m",
+         "pace": [
+          "5:00",
+          "4:50"
+         ],
+         "note": "Threshold reps, 1:56-2:00"
+        },
+        {
+         "type": "rest",
+         "time": "0:30"
+        }
+       ]
+      },
+      {
+       "type": "cooldown",
+       "time": "10:00"
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-13",
+    "kind": "base",
+    "tag": "長跑",
+    "detail": "13 km\n最後一次坡",
+    "garmin": {
+     "name": "Long 13km",
+     "description": "Last hilly run, HR < 140",
+     "steps": [
+      {
+       "type": "interval",
+       "distance": "13km",
+       "hr": [
+        110,
+        140
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-14",
+    "kind": "vo2",
+    "tag": "間歇",
+    "detail": "8×400\n1:42–1:44",
+    "garmin": {
+     "name": "8x400 1:43",
+     "description": "WU 15' + 4 strides; 8 x 400 m @ 4:15-4:20/km (1:42-1:44), 90 s jog; CD 10'",
+     "steps": [
+      {
+       "type": "warmup",
+       "time": "15:00",
+       "hr": [
+        110,
+        140
+       ],
+       "note": "Then drills 3-5 min"
+      },
+      {
+       "repeat": 4,
+       "skip_last": false,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "0:20",
+         "note": "Stride: fast but relaxed"
+        },
+        {
+         "type": "recovery",
+         "time": "1:00"
+        }
+       ]
+      },
+      {
+       "repeat": 8,
+       "skip_last": true,
+       "steps": [
+        {
+         "type": "interval",
+         "distance": "400m",
+         "pace": [
+          "4:20",
+          "4:15"
+         ],
+         "note": "Fast, relaxed form"
+        },
+        {
+         "type": "recovery",
+         "time": "1:30"
+        }
+       ]
+      },
+      {
+       "type": "cooldown",
+       "time": "10:00"
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-15",
+    "kind": "base",
+    "tag": "輕鬆",
+    "detail": "7 km",
+    "garmin": {
+     "name": "Easy 7km",
+     "description": "HR < 140",
+     "steps": [
+      {
+       "type": "interval",
+       "distance": "7km",
+       "hr": [
+        110,
+        140
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-16",
+    "kind": "strength",
+    "tag": "肌力",
+    "detail": "輕量\n最後一次"
+   },
+   {
+    "date": "2026-12-17",
+    "kind": "vo2",
+    "tag": "配速",
+    "detail": "3×1K\n@4:35",
+    "garmin": {
+     "name": "3x1K RP 4:35",
+     "description": "WU 15' + 4 strides; 3 x 1 km @ 4:33-4:37/km, 2' jog; CD 10'",
+     "steps": [
+      {
+       "type": "warmup",
+       "time": "15:00",
+       "hr": [
+        110,
+        140
+       ],
+       "note": "Then drills 3-5 min"
+      },
+      {
+       "repeat": 4,
+       "skip_last": false,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "0:20",
+         "note": "Stride: fast but relaxed"
+        },
+        {
+         "type": "recovery",
+         "time": "1:00"
+        }
+       ]
+      },
+      {
+       "repeat": 3,
+       "skip_last": true,
+       "steps": [
+        {
+         "type": "interval",
+         "distance": "1km",
+         "pace": [
+          "4:37",
+          "4:33"
+         ],
+         "note": "Race-pace rehearsal"
+        },
+        {
+         "type": "recovery",
+         "time": "2:00"
+        }
+       ]
+      },
+      {
+       "type": "cooldown",
+       "time": "10:00"
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-18",
+    "kind": "rest",
+    "tag": "休息",
+    "detail": ""
+   },
+   {
+    "date": "2026-12-19",
+    "kind": "base",
+    "tag": "輕鬆",
+    "detail": "8 km\n+4 加速跑",
+    "strides": true,
+    "garmin": {
+     "name": "Easy 8km + 4 strides",
+     "description": "HR < 140, then 4 strides",
+     "steps": [
+      {
+       "type": "interval",
+       "distance": "8km",
+       "hr": [
+        110,
+        140
+       ]
+      },
+      {
+       "repeat": 4,
+       "skip_last": false,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "0:20",
+         "note": "Stride: fast but relaxed"
+        },
+        {
+         "type": "recovery",
+         "time": "1:00"
+        }
+       ]
+      },
+      {
+       "type": "cooldown",
+       "time": "3:00"
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-20",
+    "kind": "base",
+    "tag": "輕鬆",
+    "detail": "6 km",
+    "garmin": {
+     "name": "Easy 6km",
+     "description": "HR < 140",
+     "steps": [
+      {
+       "type": "interval",
+       "distance": "6km",
+       "hr": [
+        110,
+        140
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-21",
+    "kind": "base",
+    "tag": "輕鬆",
+    "detail": "20'\n+4 加速跑",
+    "strides": true,
+    "garmin": {
+     "name": "Easy 20min + 4 strides",
+     "description": "HR < 140, then 4 strides",
+     "steps": [
+      {
+       "type": "interval",
+       "time": "20:00",
+       "hr": [
+        110,
+        140
+       ]
+      },
+      {
+       "repeat": 4,
+       "skip_last": false,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "0:20",
+         "note": "Stride: fast but relaxed"
+        },
+        {
+         "type": "recovery",
+         "time": "1:00"
+        }
+       ]
+      },
+      {
+       "type": "cooldown",
+       "time": "3:00"
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-12-22",
+    "kind": "rest",
+    "tag": "休息",
+    "detail": "或 15'\n備好裝備"
+   },
+   {
+    "date": "2026-12-23",
+    "kind": "race",
+    "tag": "比賽 5K",
+    "detail": "目標 22:50\n首公里 4:38",
+    "garmin": {
+     "name": "RACE 5K 22:50",
+     "description": "Goal 22:50: km1 4:38, km2-4 4:35, km5 all-out. Press LAP at the gun.",
+     "steps": [
+      {
+       "type": "warmup",
+       "time": "12:00",
+       "hr": [
+        110,
+        140
+       ]
+      },
+      {
+       "repeat": 3,
+       "skip_last": false,
+       "steps": [
+        {
+         "type": "interval",
+         "time": "0:20",
+         "note": "Stride: fast but relaxed"
+        },
+        {
+         "type": "recovery",
+         "time": "1:00"
+        }
+       ]
+      },
+      {
+       "type": "rest",
+       "lap": true,
+       "note": "Press LAP at the gun"
+      },
+      {
+       "type": "interval",
+       "distance": "1km",
+       "pace": [
+        "4:40",
+        "4:36"
+       ],
+       "note": "Km 1: hold back"
+      },
+      {
+       "type": "interval",
+       "distance": "3km",
+       "pace": [
+        "4:37",
+        "4:33"
+       ],
+       "note": "Km 2-4: even 4:35"
+      },
+      {
+       "type": "interval",
+       "distance": "1km",
+       "note": "Last km: empty the tank"
+      },
+      {
+       "type": "cooldown",
+       "lap": true
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "energy_table": {
+  "title": "能量系統對照：有氧基礎已足，缺口在 VO₂max 與加速跑",
+  "rows": [
+   {
+    "key": "base",
+    "name": "有氧基礎",
+    "sessions": "輕鬆跑、長跑",
+    "hr": "<140",
+    "pace": "6:00–6:40",
+    "gain": "粒線體、微血管",
+    "past": "約 85% 時間"
+   },
+   {
+    "key": "lt2",
+    "name": "有氧上限（LT2）",
+    "sessions": "閾值跑",
+    "hr": "152–160",
+    "pace": "4:50–5:00",
+    "gain": "MLSS 配速",
+    "past": "約 1 次／週"
+   },
+   {
+    "key": "vo2",
+    "name": "VO₂max＋醣解",
+    "sessions": "間歇、測驗",
+    "hr": "163–172",
+    "pace": "4:28–4:33",
+    "gain": "最大攝氧量",
+    "past": "16 週僅 3 次",
+    "gap": true
+   },
+   {
+    "key": "pc",
+    "name": "ATP-PC＋神經",
+    "sessions": "加速跑（右側條）",
+    "hr": "—",
+    "pace": "快於 RP",
+    "gain": "步頻、跑步經濟性",
+    "past": "幾乎沒有",
+    "gap": true
+   }
+  ],
+  "footnote": "*心率依 Garmin 最大心率 176 推估；配速依 12/1 3K 測驗推算。白格＝休息或肌力；橘格＝比賽。"
+ },
+ "rules": {
+  "title": "何時停下或調整",
+  "items": [
+   [
+    "胸痛、暈眩、異常喘",
+    "立即停止，就醫"
+   ],
+   [
+    "晨間 RHR ≥ 50、HRV < 40 或準備度 < 40",
+    "當天改輕鬆；測驗順延 1–2 天"
+   ],
+   [
+    "疼痛改變跑姿、越跑越痛",
+    "停跑 2–3 天；骨頭單點壓痛就醫"
+   ],
+   [
+    "發燒、胸悶、全身痠痛",
+    "不練；比賽日仍發燒就不比賽"
+   ]
+  ]
+ },
+ "takeaway": "重點：輕鬆日心率 < 140；12/13 後不上山、不長時間健行；比賽首公里別快於 4:38。",
+ "source": "資料：Garmin Connect → TRaiLHEAD 試算表，2026/6/1–12/1；跑量為計畫估計，強度分布依單次平均心率推估。"
+}
