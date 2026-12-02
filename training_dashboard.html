@@ -160,9 +160,11 @@ main { padding: 20px 24px; }
    its chart, so bio-box gets that height back to keep the two plot areas level. */
 #bio-box   { height: 330px; }
 #vitals-box { height: 280px; }
-/* Recovery row 2 pairs HRV vs Resting HR with Body Composition. Both stack a header and
-   a stat grid above the plot, so one shared height keeps the plots level. */
-#hrvrhr-box, #body-box { height: 300px; }
+/* Recovery row 2 pairs HRV vs Resting HR with Body Composition. Body Composition stacks
+   one more row above its plot (metric pills under the scope pills), so HRV vs Resting HR
+   gets that height back to keep the two plots' bottom edges level. */
+#hrvrhr-box { height: 320px; }
+#body-box   { height: 300px; }
 #raster-box { height: 420px; }
 #perf-box  { height: 420px; }
 
@@ -707,15 +709,22 @@ main { padding: 20px 24px; }
   <div class="chart-card">
     <div class="chart-header">
       <div class="section-title" style="margin:0">Body Composition</div>
-      <div class="metric-pills" id="body-metric-pills">
-        <span class="mpill-hint">Pick 1–2</span>
-        <div class="mpill active" data-body="weight">Weight</div>
-        <div class="mpill" data-body="bodyFat">Body Fat %</div>
-        <div class="mpill" data-body="muscle">Muscle Mass</div>
-        <div class="mpill" data-body="bmi">BMI</div>
-        <div class="mpill" data-body="water">Body Water %</div>
-        <div class="mpill" data-body="visceral">Visceral Fat</div>
+      <!-- view scope only: which measurements are plotted, and the window the note's
+           change figures are taken over. The stat cards stay on the latest reading. -->
+      <div class="range-pills" id="body-scope-pills">
+        <div class="rpill" data-weeks="4">4 wk</div>
+        <div class="rpill active" data-weeks="8">8 wk</div>
+        <div class="rpill" data-weeks="13">13 wk</div>
       </div>
+    </div>
+    <div class="metric-pills" id="body-metric-pills" style="margin-bottom:16px">
+      <span class="mpill-hint">Pick 1–2</span>
+      <div class="mpill active" data-body="weight">Weight</div>
+      <div class="mpill" data-body="bodyFat">Body Fat %</div>
+      <div class="mpill" data-body="muscle">Muscle Mass</div>
+      <div class="mpill" data-body="bmi">BMI</div>
+      <div class="mpill" data-body="water">Body Water %</div>
+      <div class="mpill" data-body="visceral">Visceral Fat</div>
     </div>
 
     <!-- Latest value cards -->
@@ -3547,6 +3556,7 @@ const BODY_METRICS = {
 let _bodyChart = null;
 // One or two selected metrics, oldest pick first. Two plot on twin axes (left, right).
 let _bodyMetrics = ['weight'];
+let _bodyWeeks = 8;          // scope: 4 / 8 / 13 wk
 
 function renderBodyComp() {
   // latest non-null value per stat card
@@ -3570,25 +3580,32 @@ function bodyAxisTitle(m) { return m.unit && !m.label.includes(m.unit) ? `${m.la
 
 function renderBodyChart() {
   const keys = _bodyMetrics, dual = keys.length === 2;
-  // Rows where any selected metric was measured; the other may be null there — a gap, bridged by spanGaps
-  const rows = _bodyComp.filter(r => keys.some(k => r[k] != null));
+  // Rows inside the scope where any selected metric was measured; the other may be null
+  // there — a gap, bridged by spanGaps
+  const cutoff = new Date(); cutoff.setHours(0,0,0,0);
+  cutoff.setDate(cutoff.getDate() - _bodyWeeks * 7);
+  const rows = _bodyComp.filter(r => r.date >= cutoff && keys.some(k => r[k] != null));
   const noteEl = document.getElementById('body-note');
   if (noteEl) {
     const deltas = keys.map(k => {
       const m = BODY_METRICS[k], pts = rows.filter(r => r[k] != null);
       if (pts.length < 2) return null;
       const d = pts[pts.length-1][k] - pts[0][k], sign = d>=0?'+':'';
-      return `${m.label} ${sign}${d.toFixed(1)}${m.unit} since ${pts[0].date.toLocaleDateString('en-US',{month:'short',year:'2-digit'})}`;
+      return `${m.label} ${sign}${d.toFixed(1)}${m.unit} since ${pts[0].date.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
     }).filter(Boolean);
-    if (deltas.length) noteEl.textContent = `${rows.length} measurements · ${deltas.join(' · ')}`;
-    else noteEl.textContent = rows.length === 1 ? '1 measurement' : rows.length ? `${rows.length} measurements` : 'No body-composition data in the Biometrics tab';
+    const span = `in ${_bodyWeeks} wk`;
+    if (deltas.length) noteEl.textContent = `${rows.length} measurements ${span} · ${deltas.join(' · ')}`;
+    else noteEl.textContent = rows.length === 1 ? `1 measurement ${span}`
+      : rows.length ? `${rows.length} measurements ${span}`
+      : _bodyComp.length ? `No measurements in the last ${_bodyWeeks} wk` : 'No body-composition data in the Biometrics tab';
   }
 
   const phone = isPhone();
   const first = BODY_METRICS[keys[0]];
   const opts = chartOpts({ yLabel: dual ? '' : (first.unit || first.label) });
   // Category labels (no Chart.js date adapter loaded), thinned on small screens
-  const labels = rows.map(r => r.date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'2-digit'}));
+  // ≤ 13 weeks never crosses more than one new year, so month + day is enough
+  const labels = rows.map(r => r.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
   opts.scales.x = darkScale({ ticks:{ color:TH().muted, font:{size:phone?10:11}, maxRotation:0,
     autoSkip:true, maxTicksLimit:phone?4:10 } });
   opts.scales.y.beginAtZero = false;
@@ -3627,6 +3644,16 @@ function renderBodyChart() {
     options: opts,
   });
 }
+
+// Body Composition scope pills (4 / 8 / 13 wk)
+document.querySelectorAll('#body-scope-pills .rpill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('#body-scope-pills .rpill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    _bodyWeeks = parseInt(p.dataset.weeks);
+    renderBodyChart();
+  });
+});
 
 // Multi-select, one to two: clicking a third drops the oldest pick; the last pick can't be cleared
 document.querySelectorAll('.mpill[data-body]').forEach(p => {

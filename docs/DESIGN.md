@@ -243,14 +243,17 @@ Chart.js manages only the bitmap and DPR. Paired cards get their heights tuned s
 | `#perf-box`, `#raster-box` | 420px | row 1, matched |
 | `#bio-box` | 330px | row 2 — taller, HRV has no metric-pill row |
 | `#vitals-box` | 280px | row 2 — shorter, carries a metric-pill row |
-| `#hrvrhr-box`, `#body-box` | 300px | row 2, shared; 260px tablet, 240px phone |
+| `#hrvrhr-box` | 320px | row 2 — taller, Body Composition stacks a metric-pill row under its scope pills |
+| `#body-box` | 300px | row 2; both 260px tablet, 240px phone |
 
 ### Pills
 
 - `.rpill` — **scope**. Changes the time window shown. Never changes what is computed:
   derived series are calculated over full history and sliced afterwards. The two load
   charts offer 4 wk · 8 wk · 13 wk · 1 year (28 / 56 / 91 / 365 days); the Recovery charts
-  keep 26 wk as their longest.
+  keep 26 wk as their longest, and Body Composition offers 4 · 8 · 13 wk (default 8). Its
+  stat cards stay on the latest reading whatever the scope; its note gives the change over
+  the scope.
 - `.mpill` — **metric**. Changes which series the chart plots.
 
 On both load charts the optional series — the chronic line (Chronic EP / Chronic Load, grey

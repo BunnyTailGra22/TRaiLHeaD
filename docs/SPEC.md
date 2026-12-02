@@ -671,6 +671,11 @@ Plot one metric, or two at once: the first on the left axis, the second on the r
 pick drops the oldest; the last one can't be cleared. With two, the x-axis is every date either
 was measured on, and a date missing one of them is a gap in that line, bridged — not a zero.
 
+Scope 4 / 8 / 13 wk (default 8): only measurements dated on or after today minus the scope
+are plotted, and the note gives the count and, per plotted metric, the change from the
+first to the last measurement inside the scope. With nothing in scope the note says so and
+the plot is empty. The stat cards ignore the scope — they always show the latest reading.
+
 ---
 
 ## Source data
