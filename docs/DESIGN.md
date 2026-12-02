@@ -35,6 +35,11 @@ sage `#7f9d78`, RHR dusty rose `#b3746e`, respiration slate `#7e8aa2`, weight oc
 `#4f7396` (dark `#8fb0d2`) — kept off the load palette's green, rose and grey so it never
 reads as a status or a reference rule.
 
+**HRV vs Resting HR** has its own pair, by request: HRV green `--hrvrhr-hrv` `#6b8f5e`
+(dark `#a3c79a`), RHR blue `--hrvrhr-rhr` `#3f6f99` (dark `#7fa8d6`). Both clear 3:1 on
+the card (3.4:1 and 4.9:1 light), and the green is the lighter of the two in both themes,
+so the pair also separates in greyscale — on top of solid vs dashed and ● vs ■.
+
 ### Dark theme
 
 `html[data-theme="dark"]` redefines the same token names over a warm near-black
@@ -136,7 +141,8 @@ three metrics overlap: there colour identifies the metric and shape alone carrie
 status.
 
 On **HRV vs Resting HR** a fatigue-warning night is carried three ways: a vertical wash
-(`--shade-fatigue`, a light rose like Garmin's Strained wash on the load charts), and both
+(`--shade-fatigue`, a light rose like Garmin's Strained wash on the load charts — the only
+one of the three keyed in the header), and both
 nightly dots turning into the direction they moved — HRV ▼, RHR ▲ — at full colour and a
 larger size. Ordinary nights are small translucent ● (HRV) and ■ (RHR), so the two series
 also separate by shape, and their 7-day lines by solid vs dashed.
@@ -203,14 +209,17 @@ Garmin's own ratio against its own chronic load — and the 1-year scope needs t
 Both plots share one height (`#rolling-box`, `#garminload-box`: 300px, then 240px and
 220px at the tablet and phone breakpoints), so the two read at the same size.
 
-**Recovery tab** — a paired row, one full-width card, a paired row, one full-width card:
+**Recovery tab** — two paired rows:
 1. Sleep Duration → Score | Sleep Consistency
-2. 心率變異度 vs. 安靜心率 — HRV vs Resting HR *(full width)* — the two autonomic readings
-   on one time axis, twin y-axes (HRV left, solid · RHR right, dashed), fatigue-warning
-   nights washed in `--shade-fatigue`
-3. HRV Status | Recovery Vitals
-4. Body Composition (full width) — pick one or two metrics; two share the x-axis on twin
+2. 心率變異度 vs. 安靜心率 — HRV vs Resting HR | Body Composition. HRV vs Resting HR puts
+   the two autonomic readings on one time axis, twin y-axes (HRV left, green, solid · RHR
+   right, blue, dashed), fatigue-warning nights washed in `--shade-fatigue`. Body
+   Composition (full width) — pick one or two metrics; two share the x-axis on twin
    y-axes, the second dashed with square points so the pair separates without colour
+
+*Hidden:* HRV Status | Recovery Vitals. The row is still in the markup with
+`display:none`, and its renderers still run (the Vitals daily grid also feeds HRV vs
+Resting HR), so removing that one style brings both back as they were.
 
 Rows are paired by kind: the two sleep charts together, the two
 nightly-vs-baseline charts together.
@@ -234,8 +243,7 @@ Chart.js manages only the bitmap and DPR. Paired cards get their heights tuned s
 | `#perf-box`, `#raster-box` | 420px | row 1, matched |
 | `#bio-box` | 330px | row 2 — taller, HRV has no metric-pill row |
 | `#vitals-box` | 280px | row 2 — shorter, carries a metric-pill row |
-| `#hrvrhr-box` | 300px | full width, above HRV Status; 260px tablet, 240px phone |
-| `#body-box` | 260px | full width |
+| `#hrvrhr-box`, `#body-box` | 300px | row 2, shared; 260px tablet, 240px phone |
 
 ### Pills
 
