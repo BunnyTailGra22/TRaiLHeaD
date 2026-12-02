@@ -31,6 +31,7 @@
   --shade-recovery: rgba(179,116,110,0.11);
   --shade-strained: rgba(143,63,56,0.16);
   --shade-fatigue: rgba(171,90,82,0.16);   /* HRV ↓ + RHR ↑ night wash */
+  --hrvrhr-hrv: #6b8f5e; --hrvrhr-rhr: #3f6f99;   /* HRV vs Resting HR: green / blue */
   --road: #5f7d8c; --trail: #8a9a5b;   /* deepened for contrast on white */
   --y2024: #5f7d8c; --y2025: #8a9a5b; --y2026: #a5602a;  /* spread on lightness+hue */
   --hrv: #9c8196; --sleep: #6f97a6; --weight: #b39555; --spo2: #7f9d78;
@@ -53,6 +54,7 @@ html[data-theme="dark"] {
   --shade-recovery: rgba(199,132,126,0.14);
   --shade-strained: rgba(176,78,70,0.20);
   --shade-fatigue: rgba(208,126,118,0.20);
+  --hrvrhr-hrv: #a3c79a; --hrvrhr-rhr: #7fa8d6;
   --road: #7fa3b5; --trail: #a6b974;
   --y2024: #7fa3b5; --y2025: #a6b974; --y2026: #cd7e3c;
   --hrv: #bb9db3; --sleep: #8fb8c7; --weight: #d0b069; --spo2: #9bbb93;
@@ -158,9 +160,9 @@ main { padding: 20px 24px; }
    its chart, so bio-box gets that height back to keep the two plot areas level. */
 #bio-box   { height: 330px; }
 #vitals-box { height: 280px; }
-/* HRV vs Resting HR: full-width row above HRV Status. */
-#hrvrhr-box { height: 300px; }
-#body-box  { height: 260px; }
+/* Recovery row 2 pairs HRV vs Resting HR with Body Composition. Both stack a header and
+   a stat grid above the plot, so one shared height keeps the plots level. */
+#hrvrhr-box, #body-box { height: 300px; }
 #raster-box { height: 420px; }
 #perf-box  { height: 420px; }
 
@@ -229,7 +231,7 @@ main { padding: 20px 24px; }
 .shape-key [hidden] { display: none !important; }
 /* A wash swatch for the shape key — a filled square, since the wash is an area, not a mark. */
 .shape-key i.wash-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px;
-  background: var(--shade-fatigue); border: 1px solid var(--rhr); }   /* .shape-key span would override it */
+  background: var(--shade-fatigue); border: 1px solid rgba(171,90,82,0.6); }   /* .shape-key span would override it */
 
 /* Static reference figure — a PNG, not a canvas, so it scales by width alone. */
 .static-figure { display: block; max-width: 760px; margin: 0 auto; }
@@ -289,7 +291,7 @@ main { padding: 20px 24px; }
   #cumul-box, #monthly-box, #rolling-box, #garminload-box, #box-box, #focus-box { height: 240px; }
   #bio-box   { height: 240px; }
   #vitals-box { height: 260px; }
-  #hrvrhr-box { height: 260px; }
+  #hrvrhr-box, #body-box { height: 260px; }
 }
 
 /* ── PHONE (≤ 600px) ───────────────────────────────────────────────────── */
@@ -315,7 +317,7 @@ main { padding: 20px 24px; }
   #cumul-box, #monthly-box, #rolling-box, #garminload-box, #box-box, #focus-box { height: 220px; }
   #bio-box   { height: 220px; }
   #vitals-box { height: 240px; }
-  #hrvrhr-box { height: 240px; }
+  #hrvrhr-box, #body-box { height: 240px; }
 
   /* Bio stat — 2 columns */
   .bio-stat-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -662,9 +664,12 @@ main { padding: 20px 24px; }
 
   </div><!-- /two-col -->
 
-  <!-- HRV vs RESTING HR (full width, directly above HRV Status). The two autonomic
-       readings on one time axis: the fatigue warning is the night they move apart —
-       HRV down AND resting HR up, each against its own 30-day baseline. -->
+  <!-- ROW 2: HRV vs RESTING HR + BODY COMPOSITION (side by side) -->
+  <div class="two-col">
+
+  <!-- HRV vs RESTING HR. The two autonomic readings on one time axis: the fatigue
+       warning is the night they move apart — HRV down AND resting HR up, each against
+       its own 30-day baseline. -->
   <div class="chart-card">
     <div class="chart-header">
       <div class="title-wrap">
@@ -674,9 +679,9 @@ main { padding: 20px 24px; }
       </div>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
         <div class="shape-key">
-          <span><i class="wash-sw"></i>疲勞警訊 Fatigue warning</span>
-          <span><i style="color:var(--hrv)">▼</i>HRV ↓</span>
-          <span><i style="color:var(--rhr)">▲</i>RHR ↑</span>
+          <!-- the ▼ / ▲ warning markers are named in the ⓘ panel and the tooltip; only the
+               wash is keyed here, so the header stays on two lines in a half-width card -->
+          <span><i class="wash-sw"></i>疲勞警訊 HRV ↓ + RHR ↑</span>
         </div>
         <div id="hrvrhr-note" style="font-size:11px;color:var(--muted)"></div>
         <div class="range-pills" id="hrvrhr-scope-pills">
@@ -689,17 +694,48 @@ main { padding: 20px 24px; }
     </div>
 
     <div class="bio-stat-grid" id="hrvrhr-stat-cards">
-      <div class="bio-stat"><div class="bs-icon">〰️</div><div class="bs-label">Overnight HRV</div><div class="bs-value" id="hrsv-hrv" style="color:var(--hrv)">—</div><div class="bs-sub" id="hrss-hrv">ms</div></div>
-      <div class="bio-stat"><div class="bs-icon">❤️</div><div class="bs-label">Resting HR</div><div class="bs-value" id="hrsv-rhr" style="color:var(--rhr)">—</div><div class="bs-sub" id="hrss-rhr">bpm</div></div>
+      <div class="bio-stat"><div class="bs-icon">〰️</div><div class="bs-label">Overnight HRV</div><div class="bs-value" id="hrsv-hrv" style="color:var(--hrvrhr-hrv)">—</div><div class="bs-sub" id="hrss-hrv">ms</div></div>
+      <div class="bio-stat"><div class="bs-icon">❤️</div><div class="bs-label">Resting HR</div><div class="bs-value" id="hrsv-rhr" style="color:var(--hrvrhr-rhr)">—</div><div class="bs-sub" id="hrss-rhr">bpm</div></div>
       <div class="bio-stat"><div class="bs-icon">🚦</div><div class="bs-label">今日訊號 Signal</div><div class="bs-value" id="hrsv-signal" style="font-size:18px">—</div><div class="bs-sub" id="hrss-signal">latest night</div></div>
-      <div class="bio-stat"><div class="bs-icon">⚠️</div><div class="bs-label">警訊夜數 Warning nights</div><div class="bs-value" id="hrsv-count">—</div><div class="bs-sub" id="hrss-count">in scope</div></div>
+      <div class="bio-stat"><div class="bs-icon">⚠️</div><div class="bs-label">警訊夜數 Warnings</div><div class="bs-value" id="hrsv-count">—</div><div class="bs-sub" id="hrss-count">in scope</div></div>
     </div>
 
     <div class="chart-box" id="hrvrhr-box"><canvas id="hrvrhr-chart"></canvas></div>
   </div>
 
-  <!-- ROW 2: HRV STATUS + RECOVERY VITALS (side by side) -->
-  <div class="two-col">
+  <!-- BODY COMPOSITION (from Biometrics sheet tab) -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <div class="section-title" style="margin:0">Body Composition</div>
+      <div class="metric-pills" id="body-metric-pills">
+        <span class="mpill-hint">Pick 1–2</span>
+        <div class="mpill active" data-body="weight">Weight</div>
+        <div class="mpill" data-body="bodyFat">Body Fat %</div>
+        <div class="mpill" data-body="muscle">Muscle Mass</div>
+        <div class="mpill" data-body="bmi">BMI</div>
+        <div class="mpill" data-body="water">Body Water %</div>
+        <div class="mpill" data-body="visceral">Visceral Fat</div>
+      </div>
+    </div>
+
+    <!-- Latest value cards -->
+    <div class="bio-stat-grid" id="body-stat-cards">
+      <div class="bio-stat"><div class="bs-icon">⚖️</div><div class="bs-label">Weight</div><div class="bs-value" id="bdv-weight" style="color:var(--weight)">—</div><div class="bs-sub" id="bds-weight">kg</div></div>
+      <div class="bio-stat"><div class="bs-icon">🔥</div><div class="bs-label">Body Fat</div><div class="bs-value" id="bdv-bodyFat" style="color:var(--rhr)">—</div><div class="bs-sub" id="bds-bodyFat">%</div></div>
+      <div class="bio-stat"><div class="bs-icon">💪</div><div class="bs-label">Muscle Mass</div><div class="bs-value" id="bdv-muscle" style="color:var(--trail)">—</div><div class="bs-sub" id="bds-muscle">kg</div></div>
+      <div class="bio-stat"><div class="bs-icon">📊</div><div class="bs-label">BMI</div><div class="bs-value" id="bdv-bmi" style="color:var(--road)">—</div><div class="bs-sub" id="bds-bmi">index</div></div>
+    </div>
+
+    <div class="chart-box" id="body-box"><canvas id="body-chart"></canvas></div>
+    <div id="body-note" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+  </div>
+
+  </div><!-- /two-col -->
+
+  <!-- HIDDEN: HRV STATUS + RECOVERY VITALS. Kept in the page, not removed — their
+       renderers still run (the Vitals daily grid also feeds HRV vs Resting HR), so
+       deleting this display:none brings both back unchanged. -->
+  <div class="two-col" hidden style="display:none">
 
   <!-- HRV STATUS -->
   <div class="chart-card">
@@ -795,33 +831,6 @@ main { padding: 20px 24px; }
 
   </div><!-- /two-col -->
 
-  <!-- BODY COMPOSITION (from Biometrics sheet tab) -->
-  <div class="chart-card">
-    <div class="chart-header">
-      <div class="section-title" style="margin:0">Body Composition</div>
-      <div class="metric-pills" id="body-metric-pills">
-        <span class="mpill-hint">Pick 1–2</span>
-        <div class="mpill active" data-body="weight">Weight</div>
-        <div class="mpill" data-body="bodyFat">Body Fat %</div>
-        <div class="mpill" data-body="muscle">Muscle Mass</div>
-        <div class="mpill" data-body="bmi">BMI</div>
-        <div class="mpill" data-body="water">Body Water %</div>
-        <div class="mpill" data-body="visceral">Visceral Fat</div>
-      </div>
-    </div>
-
-    <!-- Latest value cards -->
-    <div class="bio-stat-grid" id="body-stat-cards">
-      <div class="bio-stat"><div class="bs-icon">⚖️</div><div class="bs-label">Weight</div><div class="bs-value" id="bdv-weight" style="color:var(--weight)">—</div><div class="bs-sub" id="bds-weight">kg</div></div>
-      <div class="bio-stat"><div class="bs-icon">🔥</div><div class="bs-label">Body Fat</div><div class="bs-value" id="bdv-bodyFat" style="color:var(--rhr)">—</div><div class="bs-sub" id="bds-bodyFat">%</div></div>
-      <div class="bio-stat"><div class="bs-icon">💪</div><div class="bs-label">Muscle Mass</div><div class="bs-value" id="bdv-muscle" style="color:var(--trail)">—</div><div class="bs-sub" id="bds-muscle">kg</div></div>
-      <div class="bio-stat"><div class="bs-icon">📊</div><div class="bs-label">BMI</div><div class="bs-value" id="bdv-bmi" style="color:var(--road)">—</div><div class="bs-sub" id="bds-bmi">index</div></div>
-    </div>
-
-    <div class="chart-box" id="body-box"><canvas id="body-chart"></canvas></div>
-    <div id="body-note" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
-  </div>
-
   </div><!-- ══ /RECOVERY TAB ══ -->
 
 </main>
@@ -837,7 +846,7 @@ const TH = () => {
            card:v('--card'), bg:v('--bg'), grid:v('--grid'), band:v('--band'),
            tipBg:v('--tip-bg'), tipTitle:v('--tip-title'), vo2:v('--vo2'),
            recovery:v('--shade-recovery'), strained:v('--shade-strained'),
-           fatigue:v('--shade-fatigue'), hrv:v('--hrv'), rhr:v('--rhr') };
+           fatigue:v('--shade-fatigue'), hrvLine:v('--hrvrhr-hrv'), rhrLine:v('--hrvrhr-rhr') };
 };
 const rgba = (hex, a) => {
   const h = String(hex).trim().replace('#','');
@@ -3091,11 +3100,10 @@ function renderHrvRhr(sleepMap) {
   const pct = (v, m) => `${v >= m ? '+' : '−'}${Math.abs((v - m) / m * 100).toFixed(0)}%`;
   const gH = rev.find(g => g.hrv != null), gR = rev.find(g => g.rhr != null);
   set('hrsv-hrv', gH ? gH.hrv.toFixed(0) : '—');
-  set('hrss-hrv', 'ms' + (gH ? ' · ' + dstr(gH.date) : '')
-    + (gH && gH.hrvMed != null ? ` · ${pct(gH.hrv, gH.hrvMed)} vs 30-d` : ''));
+  // No date here — the Signal card carries it — so the sub line fits a half-width card.
+  set('hrss-hrv', 'ms' + (gH && gH.hrvMed != null ? ` · ${pct(gH.hrv, gH.hrvMed)} vs 30-d` : ''));
   set('hrsv-rhr', gR ? gR.rhr.toFixed(0) : '—');
-  set('hrss-rhr', 'bpm' + (gR ? ' · ' + dstr(gR.date) : '')
-    + (gR && gR.rhrMed != null ? ` · ${gR.rhr >= gR.rhrMed ? '+' : '−'}${Math.abs(gR.rhr - gR.rhrMed).toFixed(0)} vs 30-d` : ''));
+  set('hrss-rhr', 'bpm' + (gR && gR.rhrMed != null ? ` · ${gR.rhr >= gR.rhrMed ? '+' : '−'}${Math.abs(gR.rhr - gR.rhrMed).toFixed(0)} vs 30-d` : ''));
 
   // Signal = the latest night where BOTH are scored. Never the scope's last row by default —
   // that is usually today, with no night in it yet — and say how old it is.
@@ -3121,12 +3129,12 @@ function renderHrvRhr(sleepMap) {
   if (noteEl) {
     const nights = series.filter(g => g.hrv != null || g.rhr != null).length;
     noteEl.textContent = nights
-      ? `${nights} nights · ${warnIdx.length} warning · baseline 30 d · lines 7-d mean`
+      ? `${nights} nights · ${warnIdx.length} warning`
       : 'No HRV / RHR data in scope';
   }
 
   // ── datasets ──
-  const T = TH(), cH = T.hrv, cR = T.rhr;
+  const T = TH(), cH = T.hrvLine, cR = T.rhrLine;   // green HRV · blue RHR
   const dotR = phone ? 2.5 : 3, warnR = phone ? 4.5 : 5.5;
   const datasets = [
     { label:'HRV · 7-d mean', data: series.map(g => g.hrv7 ?? null), yAxisID:'y',
@@ -3221,21 +3229,21 @@ document.querySelectorAll('#hrvrhr-scope-pills .rpill').forEach(p => {
     <div class="info-lead">HRV 看的是「今天」的即時身心狀態。把兩條線疊在一起看：最可靠的疲勞警訊，
       是「心率變異度下降、同時安靜心率上升」。</div>
     <dl>
-      <dt>${glossRule('var(--hrv)', 'solid', 2)} HRV · 7-d mean (left axis)</dt>
+      <dt>${glossRule('var(--hrvrhr-hrv)', 'solid', 2)} HRV · 7-d mean (left axis)</dt>
       <dd>Mean overnight HRV over the trailing 7 days including tonight, at least
         ${RHR7_MIN_N} nights. Dots are the nights themselves.</dd>
-      <dt>${glossRule('var(--rhr)', 'dashed', 2)} RHR · 7-d mean (right axis)</dt>
+      <dt>${glossRule('var(--hrvrhr-rhr)', 'dashed', 2)} RHR · 7-d mean (right axis)</dt>
       <dd>The same window over resting HR — the same figure as the Resting HR tracker's 7-day
         average, so the two lines are the same kind of number.</dd>
       <dt>Baseline</dt>
       <dd>Each night is judged against its own trailing ${VITAL_BASE_WIN} days (strictly before
         the night, median ± SD, at least ${VITAL_MIN_N} nights) — the Recovery Vitals baseline.
         HRV's SD is floored at ${HRV_VITAL.sdFloor} ms.</dd>
-      <dt><i class="wash-sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--shade-fatigue);border:1px solid var(--rhr)"></i>
+      <dt><i class="wash-sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--shade-fatigue);border:1px solid rgba(171,90,82,0.6)"></i>
         疲勞警訊 Fatigue warning</dt>
       <dd>HRV at least ${FATIGUE_Z} SD below its baseline <b>and</b> RHR at least ${FATIGUE_Z} SD
-        above its own, on the same night. The night is washed, its HRV dot turns ${glossSw('var(--hrv)','▼')}
-        and its RHR dot ${glossSw('var(--rhr)','▲')}.</dd>
+        above its own, on the same night. The night is washed, its HRV dot turns ${glossSw('var(--hrvrhr-hrv)','▼')}
+        and its RHR dot ${glossSw('var(--hrvrhr-rhr)','▲')}.</dd>
       <dt>One-sided night</dt>
       <dd>Only one of the two is off. Named in the tooltip, not washed — one marker alone is a
         far weaker signal than both together.</dd>

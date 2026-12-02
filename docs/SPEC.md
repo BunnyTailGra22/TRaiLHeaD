@@ -406,8 +406,9 @@ the road/trail split as a percentage of that week's EP.
 ### 心率變異度 vs. 安靜心率 — HRV vs Resting HR
 
 HRV 看的是「今天」的即時身心狀態。把兩條線疊在一起看：最可靠的疲勞警訊，是「心率變異度下降、
-同時安靜心率上升」。The chart puts the two on one time axis, full width, directly above
-HRV Status.
+同時安靜心率上升」。The chart puts the two on one time axis, paired with Body
+Composition in row 2. (HRV Status and Recovery Vitals, below, are hidden but still
+rendered.)
 
 Built on the Recovery Vitals dense daily grid. HRV joins that grid as `HRV_VITAL`
 (bad = −1, sdFloor 2 ms) but **not** `VITAL_ORDER`, so it never enters the Vitals chart or
@@ -426,15 +427,16 @@ not scored either reading or either baseline missing
 
 | Element | Encoding |
 |---|---|
-| HRV 7-d mean | mauve `--hrv`, solid, left axis |
-| RHR 7-d mean | rose `--rhr`, dashed, right axis |
+| HRV 7-d mean | green `--hrvrhr-hrv`, solid, left axis |
+| RHR 7-d mean | blue `--hrvrhr-rhr`, dashed, right axis |
 | Nightly dots | translucent ● HRV · ■ RHR; on a warning night full colour, larger, HRV ▼ · RHR ▲ |
 | Warning night | vertical wash `--shade-fatigue`, one category wide |
 
-Stat cards: latest HRV (% vs its 30-day median), latest RHR (bpm vs its 30-day median),
+Stat cards: latest HRV (% vs its 30-day median), latest RHR (bpm vs its 30-day median) —
+no date on either, the Signal card carries it —
 **今日訊號 Signal** — the latest night with both scored, its age when older than 2 days, the
 run length when warnings are consecutive, greyed when older than 7 days — and **警訊夜數**,
-warning nights out of scored nights in scope. Scope 4 / 8 / 13 / 26 wk (default 8),
+warning nights out of scored nights in scope. The header note is just nights and warnings. Scope 4 / 8 / 13 / 26 wk (default 8),
 computed over full history then sliced.
 
 Reading: a single warning night after a long day is the expected one-night cost of the run
