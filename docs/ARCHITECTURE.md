@@ -42,7 +42,7 @@ initGate()
                        ├─ parseSleepRows()    → sleepMap  { 'YYYY-MM-DD': {...} }
                        ├─ parseBiometrics()   → _bodyComp [ {date, weight, ...} ]
                        ├─ parseTrainingLoad() → _trainingLoad [ {date, acute, ...} ]
-                       ├─ parseRQ()           → _rq [ {key, start, name, power, index} ]
+                       ├─ parseRQ()           → _rq [ {key, date, start, name, type, index} ]
                        ├─ parseLastSync()     → Date | null  → renderLastSync()
                        └─ processSessions()   → sessions  [ {date, dist, elev, ep, ...} ]
                             └─ renderAll(sessions, sleepMap)
@@ -98,7 +98,7 @@ Three structures, built once per load and held in module-level state:
 | `_sleepMap` | object keyed `YYYY-MM-DD` | `parseSleepRows()` |
 | `_bodyComp` | array of body-composition records, date-ascending | `parseBiometrics()` |
 | `_trainingLoad` | array of Garmin load records, date-ascending | `parseTrainingLoad()` |
-| `_rq` | array of RQ activities (跑力, 訓練指數), start-ascending | `parseRQ()` |
+| `_rq` | array of RQ activities (訓練指數), start-ascending; fed through `computeAcuteChronic()` | `parseRQ()` |
 
 A **session** carries `date, dist, elev, hrs, type ('road'|'trail'), ep, name, year,
 month, week` plus that day's sleep fields joined in by date key. Only rows whose activity

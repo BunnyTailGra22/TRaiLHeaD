@@ -545,13 +545,13 @@ main { padding: 20px 24px; }
       <div class="chart-box" id="garminload-box"><canvas id="garminload-chart"></canvas></div>
     </div>
 
-    <!-- Running Quotient's own numbers, read from RQ_Sync_Sheet (a separate spreadsheet
-         the RQ sync writes). Same date axis and scopes as the two load charts above.
-         Hidden by the renderer when that sheet can't be read or has no rows. -->
+    <!-- Running Quotient's 訓練指數, read from RQ_Sync_Sheet (a separate spreadsheet the
+         RQ sync writes), as a third acute-vs-chronic load chart. Same date axis and scopes
+         as the two load charts above. Hidden when that sheet can't be read or has no rows. -->
     <div class="chart-card" id="rq-card">
       <div class="chart-header">
         <div class="title-wrap">
-          <div class="section-title" style="margin:0">RQ 跑力 &amp; 訓練指數</div>
+          <div class="section-title" style="margin:0">RQ 7-Day Acute 訓練指數</div>
           <button type="button" class="info-btn" aria-label="About this chart" aria-expanded="false" aria-controls="rq-info">i</button>
           <div class="info-pop" id="rq-info"></div>
         </div>
@@ -564,6 +564,10 @@ main { padding: 20px 24px; }
             <div class="rpill" data-days="365">1 year</div>
           </div>
         </div>
+      </div>
+      <div class="shape-key" style="margin-bottom:8px">
+        <!-- filled from HRV_STATUS by the renderer, shown only while the HRV overlay is on -->
+        <span id="rq-hrv-key" hidden></span>
       </div>
       <div class="chart-box" id="rq-box"><canvas id="rq-chart"></canvas></div>
     </div>
@@ -1305,16 +1309,16 @@ function parseTrainingLoad(rows) {
 }
 
 // ── PARSE RQ ──────────────────────────────────────────────────────────────────
-// RQ_Activities: one row per activity, keyed by RQ's activity id, newest first. Only the
-// two numbers the chart draws are kept, plus what the tooltip names. A blank cell is RQ's
-// "-" — no value, never zero — and num() keeps it null.
+// RQ_Activities: one row per activity, keyed by RQ's activity id, newest first. Only
+// 訓練指數 is drawn; name and type are kept for the tooltip. A blank cell is RQ's "-" —
+// no value — and num() keeps it null; the load model then counts that activity as 0.
 let _rq = [];
 function parseRQ(rows) {
   if (!rows || rows.length < 2) return [];
   const h = rows[0];
   const iStart = ci(h, '開始訓練時間'), iName = ci(h, '名稱'), iType = ci(h, '類型');
-  const iPower = ci(h, '跑力'), iIndex = ci(h, '訓練指數');
-  if (iStart < 0 || (iPower < 0 && iIndex < 0)) return [];
+  const iIndex = ci(h, '訓練指數');
+  if (iStart < 0 || iIndex < 0) return [];
   const out = [];
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
@@ -1322,11 +1326,10 @@ function parseRQ(rows) {
     const key = toDateKey(r[iStart]);
     if (!key) continue;
     out.push({
-      key, start: String(r[iStart]).trim(),
-      name:  iName  >= 0 ? String(r[iName] || '') : '',
-      type:  iType  >= 0 ? String(r[iType] || '') : '',
-      power: iPower >= 0 ? num(r[iPower]) : null,
-      index: iIndex >= 0 ? num(r[iIndex]) : null,
+      key, date: new Date(key + 'T00:00'), start: String(r[iStart]).trim(),
+      name: iName >= 0 ? String(r[iName] || '') : '',
+      type: iType >= 0 ? String(r[iType] || '') : '',
+      index: num(r[iIndex]),
     });
   }
   out.sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
@@ -1888,13 +1891,15 @@ const LOAD_DOT_R  = 3;           // one radius for every dot, every zone, both c
 const LOAD_DOT_R_YEAR = 1.5;
 const loadDotR = days => days > 91 ? LOAD_DOT_R_YEAR : LOAD_DOT_R;
 
-// Build a gap-free DAILY EP series, then the acute + chronic curves over full history.
-function computeAcuteChronic(sessions) {
+// Build a gap-free DAILY load series, then the acute + chronic curves over full history.
+// `load` picks each item's load: EP for sessions (7-Day Acute EP), 訓練指數 for RQ
+// activities (RQ 7-Day Acute 訓練指數) — one model, so the two charts can't drift apart.
+function computeAcuteChronic(sessions, load = s => s.ep) {
   if (!sessions.length) return [];
   const DAY = 86400000;
   const key = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const perDay = new Map();
-  sessions.forEach(s => perDay.set(key(s.date), (perDay.get(key(s.date)) || 0) + s.ep));
+  sessions.forEach(s => perDay.set(key(s.date), (perDay.get(key(s.date)) || 0) + (load(s) || 0)));
 
   const first = Math.min(...perDay.keys());
   const last  = Math.max(key(new Date()), Math.max(...perDay.keys()));
@@ -2370,18 +2375,16 @@ const _loadStatusBands = {
   },
 };
 
-// ── RQ 跑力 & 訓練指數 ─────────────────────────────────────────────────────────
-// Running Quotient's own numbers, under the two load charts on the same calendar-day axis.
-// 訓練指數 is RQ's per-activity load, summed per day: grey bars, context like the band
-// above. 跑力 is RQ's per-activity fitness estimate, which swings with the kind of run
-// (an easy base run scores far below a threshold session), so the line is the best 跑力
-// over the trailing RQ_BEST_DAYS — what the recent hard efforts support — and each day's
-// own best sits on it as a dot. Steel blue, the VO₂ Max overlay's hue: both are aerobic
-// fitness estimates, so they share one colour across the tab.
+// ── RQ 7-DAY ACUTE 訓練指數 ──────────────────────────────────────────────────────
+// Running Quotient's per-activity 訓練指數 through the SAME model as 7-Day Acute EP
+// (computeAcuteChronic: 7-day decayed acute, 28-day EWMA chronic, x7 to put chronic on
+// acute's scale), drawn like Garmin 7-Day Acute Load: an acute line with zone dots over a
+// grey chronic band, Garmin's Recovery/Strained washes, and the same overlays. Same
+// model, so the same thresholds as 7-Day Acute EP (ACWR_ZONES, band 0.8–1.2x). RQ's
+// history reaches back to 2015, so chronic is warm long before any view's left edge.
 let _rqChart = null;
 let _rqDays = 56;                  // x-axis scope in days: 28 / 56 / 91 / 365
-const RQ_BEST_DAYS = 28;           // trailing window of the 跑力 line
-const RQ_POWER_MIN_SPAN = 6;       // right axis spans at least this, so 0.5 doesn't read as a trend
+const _rqOverlay = { chronic: false, vo2: false, hrv: false };
 
 function renderRQ() {
   const card = document.getElementById('rq-card');
@@ -2389,101 +2392,109 @@ function renderRQ() {
   if (!_rq.length) { if (card) card.style.display = 'none'; return; }
   if (card) card.style.display = '';
 
-  const byKey = {};
-  _rq.forEach(a => { (byKey[a.key] = byKey[a.key] || []).push(a); });
-  const dayBest = k => {
-    const p = (byKey[k] || []).map(a => a.power).filter(v => v != null);
-    return p.length ? Math.max(...p) : null;
-  };
+  const actsByKey = {};
+  _rq.forEach(a => { (actsByKey[a.key] = actsByKey[a.key] || []).push(a); });
+  const modelByKey = {};
+  computeAcuteChronic(_rq, a => a.index).forEach(d => { modelByKey[localDayKey(d.date)] = d; });
 
-  // Same grid as the load charts: the last N local days ending on loadGridEnd(). The
-  // trailing best reaches back RQ_BEST_DAYS before the first visible day, so the line
-  // is already warmed up at the left edge, never ramping up from the scope's start.
+  // Same calendar-day axis as the two load charts, joined BY DATE KEY. A day past the
+  // model's end (a later-dated Garmin session RQ hasn't scored) is an empty slot.
   const end = loadGridEnd();
   const series = [];
   for (let i = _rqDays - 1; i >= 0; i--) {
     const date = new Date(end.getFullYear(), end.getMonth(), end.getDate() - i);
-    const key = localDayKey(date), acts = byKey[key] || [];
-    const idx = acts.map(a => a.index).filter(v => v != null);
-    let best = null;
-    for (let j = 0; j < RQ_BEST_DAYS; j++) {
-      const b = dayBest(localDayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - j)));
-      if (b != null && (best == null || b > best)) best = b;
-    }
-    series.push({ date, key, acts, power: dayBest(key), best,
-                  index: idx.length ? idx.reduce((s, v) => s + v, 0) : null });
+    const key = localDayKey(date), m = modelByKey[key];
+    series.push({ date, key, acts: actsByKey[key] || [],
+                  day: m ? m.ep : null, acute: m ? m.acute : null,
+                  chronic: m ? m.chronic : null, ratio: m ? m.ratio : null });
   }
-  const labels = series.map(d => d.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+  const r1 = v => v == null ? null : +v.toFixed(1);
+  const keys    = series.map(d => d.key);
+  const acute   = series.map(d => r1(d.acute));
+  const chronic = series.map(d => r1(d.chronic));
+  const lower   = series.map(d => d.chronic == null ? null : r1(d.chronic * ACWR_LO));
+  const upper   = series.map(d => d.chronic == null ? null : r1(d.chronic * ACWR_HI));
+  const labels  = series.map(d => d.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
 
-  // Note: the latest 跑力 RQ has scored, the trailing best, and the last 7 days' 訓練指數.
+  const zones     = series.map(d => acwrZone(d.ratio));
+  const dotColors = zones.map(z => z ? z.color : LOAD_REF);
+
+  // Ratio leads, as on the two charts above.
   const noteEl = document.getElementById('rq-note');
   if (noteEl) {
-    const lastP = [..._rq].reverse().find(a => a.power != null);
-    const t = series[series.length - 1];
-    const wk = series.slice(-7).reduce((s, d) => s + (d.index || 0), 0);
-    const md = k => new Date(k + 'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
-    noteEl.textContent = [
-      lastP ? `跑力 ${lastP.power.toFixed(1)} (${md(lastP.key)})` : '跑力 —',
-      t.best != null ? `${RQ_BEST_DAYS}d best ${t.best.toFixed(1)}` : null,
-      `訓練指數 ${wk.toFixed(0)} (7d)`,
-    ].filter(Boolean).join(' · ');
+    const t = [...series].reverse().find(d => d.acute != null);
+    if (!t) noteEl.textContent = '';
+    else if (t.ratio == null) noteEl.textContent = `acute ${t.acute.toFixed(0)} (7d) · chronic n/a`;
+    else noteEl.textContent = `ACWR ${t.ratio.toFixed(2)} — ${acwrZone(t.ratio).label} · `
+      + `acute ${t.acute.toFixed(0)} (7d) · chronic ${t.chronic.toFixed(0)} (${CHRONIC_DAYS}d)`;
   }
 
-  const vo2 = TH().vo2, muted = TH().muted;
-  const datasets = [
-    { type: 'line', label: '跑力', data: series.map(d => d.power), yAxisID: 'y2',
-      showLine: false, pointRadius: loadDotR(_rqDays) + 0.5, pointHoverRadius: LOAD_DOT_R + 2,
-      pointBackgroundColor: vo2, pointBorderColor: TH().card, pointBorderWidth: 1, order: 1 },
-    { type: 'line', label: `${RQ_BEST_DAYS}-day best 跑力`, data: series.map(d => d.best),
-      yAxisID: 'y2', borderColor: vo2, borderWidth: 2, pointRadius: 0, pointHoverRadius: 0,
-      // A trailing max moves in steps, so it's drawn as steps — a slope would invent the
-      // days in between.
-      stepped: 'before', fill: false, spanGaps: false, order: 2 },
-    { type: 'bar', label: '訓練指數 (day total)', data: series.map(d => d.index), yAxisID: 'y',
-      // Light fill with a muted cap: the fill alone is under 3:1 on the card, the cap isn't.
-      backgroundColor: rgba(muted, 0.28), borderColor: muted,
-      borderWidth: { top: 1, left: 0, right: 0, bottom: 0 }, borderSkipped: false,
-      barPercentage: 0.9, categoryPercentage: 0.9, order: 3 },
-  ];
+  // Garmin's Recovery/Strained stretches, by date key, as behind the other two charts.
+  const statusByKey = {};
+  _trainingLoad.forEach(d => { if (FLAG_STATES.includes(d.status)) statusByKey[d.key] = d.status; });
+  const bands = [];
+  keys.forEach((k, i) => {
+    const st = statusByKey[k];
+    if (!st) return;
+    const last = bands[bands.length - 1];
+    if (last && last.s === st && last.b === i - 1) last.b = i;
+    else bands.push({ s: st, a: i, b: i });
+  });
 
-  const opts = chartOpts({ yLabel: '訓練指數' });
-  opts.scales.y.beginAtZero = true;
-  // Bars keep to the lower part of the plot and 跑力 to the upper part, so the dots don't
-  // sit among the bars: the left axis runs to ~1.6× the tallest bar in view, and the
-  // right axis starts well below the lowest 跑力. Both axes stay truthful — only the
-  // headroom moves.
-  const idxMax = Math.max(0, ...series.map(d => d.index || 0));
-  if (idxMax > 0) opts.scales.y.suggestedMax = idxMax * 1.6;
-  // Right axis for 跑力, held to a minimum span; its grid stays off so only the left
-  // axis draws gridlines.
-  const pw = series.flatMap(d => [d.power, d.best]).filter(v => v != null);
-  const y2 = { position: 'right', grid: { drawOnChartArea: false }, border: { color: 'transparent' },
-               ticks: { color: TH().muted, font: { size: isPhone() ? 10 : 11 } },
-               title: isPhone() ? undefined : { display: true, text: '跑力', color: TH().muted, font: { size: 11 } } };
-  if (pw.length) {
-    const lo = Math.min(...pw), hi = Math.max(...pw), span = Math.max(RQ_POWER_MIN_SPAN, hi - lo);
-    y2.min = Math.floor(lo - span * 0.6); y2.max = Math.ceil(hi + 1);
-  }
-  opts.scales.y2 = y2;
+  const ov = loadOverlays(_rqOverlay, 'rq', keys, { chronic: chronic.some(v => v != null) });
+
+  const datasets = [{
+    label: 'Acute 訓練指數', data: acute, borderColor: LOAD_IN, borderWidth: 2,
+    pointRadius: loadDotR(_rqDays), pointHoverRadius: LOAD_DOT_R + 2,
+    pointBackgroundColor: dotColors, pointBorderColor: dotColors,
+    spanGaps: false, fill: false, tension: 0.25, order: 1,
+  }];
+  if (ov.have.chronic) datasets.push({
+    label: `Chronic 訓練指數 (${CHRONIC_DAYS} d EWMA)`, data: chronic, overlayKey: 'chronic',
+    hidden: !_rqOverlay.chronic, borderColor: LOAD_REF,
+    borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, pointHoverRadius: 0, fill: false,
+    tension: 0.25, order: 2, spanGaps: false,
+  });
+  datasets.push(
+    { label: 'upper', data: upper, borderColor: 'transparent', pointRadius: 0,
+      pointHoverRadius: 0, fill: false, tension: 0.25, order: 4, spanGaps: false },
+    { label: `Chronic Band (${ACWR_LO}–${ACWR_HI}×)`, data: lower,
+      borderColor: 'transparent', backgroundColor: TH().band, pointRadius: 0,
+      pointHoverRadius: 0, fill: '-1', tension: 0.25, order: 4, spanGaps: false },
+  );
+  const opts = chartOpts({ yLabel: '訓練指數 per week' });
+  addLoadOverlays(ov, datasets, opts, [...acute, ...lower, ...upper]);
+  opts.plugins.legend.labels.filter = (item) => item.text !== 'upper';
+  greenLegendSwatch(opts, 'Acute 訓練指數');
+  overlayLegend(opts, _rqOverlay, renderRQ);
   alignLoadAxis(opts);
-  opts.plugins.tooltip.filter = (item) => item.raw != null;
+  opts.plugins.tooltip.filter = (item) => item.dataset.label === 'Acute 訓練指數';
   opts.plugins.tooltip.callbacks = {
     title: (items) => series[items[0].dataIndex].date
       .toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' }),
-    label: (item) => {
-      const v = item.parsed.y;
-      return item.datasetIndex === 2 ? `訓練指數: ${v.toFixed(0)}`
-           : item.datasetIndex === 1 ? `${RQ_BEST_DAYS}-day best 跑力: ${v.toFixed(1)}`
-           : `跑力 (day best): ${v.toFixed(1)}`;
+    label: (item) => 'Acute 訓練指數: ' + item.parsed.y.toFixed(0) + ' /wk',
+    afterBody: (items) => {
+      const i = items[0].dataIndex, d = series[i], z = zones[i], out = [];
+      if (z) {
+        out.push('Chronic: ' + d.chronic.toFixed(0) + ' /wk');
+        out.push('ACWR: ' + d.ratio.toFixed(2));
+        out.push(`Chronic band: ${lower[i].toFixed(0)}–${upper[i].toFixed(0)}`);
+        out.push(z.tip);
+      }
+      if (statusByKey[d.key]) out.push('Garmin: ' + titleCase(statusByKey[d.key]));
+      // That day's activities as RQ lists them; '—' where RQ gave no 訓練指數.
+      d.acts.forEach(a => out.push(
+        `${a.name || a.type}: 訓練指數 ${a.index == null ? '—' : a.index.toFixed(0)}`));
+      return [...out, ...overlayTip(ov, i)];
     },
-    // Each activity that day, as RQ lists it — 跑力 '—' where RQ gave none.
-    afterBody: (items) => series[items[0].dataIndex].acts.map(a =>
-      `${a.name || a.type}: 跑力 ${a.power == null ? '—' : a.power.toFixed(1)} · 訓練指數 ${a.index == null ? '—' : a.index.toFixed(0)}`),
   };
+  opts.plugins.loadStatusBands = { bands };
 
   const ctx = document.getElementById('rq-chart').getContext('2d');
   if (_rqChart) _rqChart.destroy();
-  _rqChart = new Chart(ctx, { type: 'bar', data: { labels, datasets }, options: opts });
+  _rqChart = new Chart(ctx, {
+    type: 'line', data: { labels, datasets }, options: opts, plugins: [_loadStatusBands],
+  });
 }
 
 // ── CUMULATIVE YoY ────────────────────────────────────────────────────────────
@@ -2755,7 +2766,7 @@ document.querySelectorAll('#garminload-scope-pills .rpill').forEach(p => {
   });
 });
 
-// RQ 跑力 & 訓練指數 VIEW scope pills (4 / 8 / 13 wk, 1 year). Pan the x-axis only.
+// RQ 7-Day Acute 訓練指數 VIEW scope pills (4 / 8 / 13 wk, 1 year). Pan the x-axis only.
 document.querySelectorAll('#rq-scope-pills .rpill').forEach(p => {
   p.addEventListener('click', () => {
     document.querySelectorAll('#rq-scope-pills .rpill').forEach(x => x.classList.remove('active'));
@@ -2858,22 +2869,32 @@ const glossOverlays = () => {
 (function buildRQGlossary() {
   const el = document.getElementById('rq-info');
   if (!el) return;
+  const sw = glossSw;
   el.innerHTML = `
     <div class="info-head">About this chart</div>
-    <p class="info-lead">Running Quotient's own per-activity numbers, from RQ's 表格紀錄,
-      synced nightly into RQ_Sync_Sheet. Same dates as the two load charts above.</p>
+    <p class="info-lead">Running Quotient's per-activity 訓練指數 (training load), synced
+      nightly into RQ_Sync_Sheet, run through the same model as 7-Day Acute EP: Acute is a
+      ${ACUTE_DAYS}-day decayed sum, Chronic a ${CHRONIC_DAYS}-day EWMA, and Load Ratio (ACWR)
+      is Acute ÷ Chronic. Same dates as the two load charts above.</p>
     <dl>
-      <dt>${glossSw('var(--vo2)', '●')} 跑力</dt>
-      <dd>RQ's fitness estimate for an activity. It depends on the kind of run — an easy
-        base run scores well below a threshold session — so one low dot is not lost fitness.
-        A day with two activities shows its higher 跑力; the tooltip lists both. RQ leaves
-        some activities unscored (trail runs, 其他(不分析)), and those days have no dot.</dd>
-      <dt>${glossRule('var(--vo2)', 'solid', 2)} ${RQ_BEST_DAYS}-day best 跑力</dt>
-      <dd>The highest 跑力 over the trailing ${RQ_BEST_DAYS} days, counting the days before
-        the view. It steps up on a better effort and steps down when one ages out — what
-        recent hard sessions support, not RQ's own headline number.</dd>
-      <dt>${glossSw('var(--muted)', '▮', ';opacity:.45')} 訓練指數</dt>
-      <dd>RQ's training load for each activity, summed per day. Left axis.</dd>
+      <dt>${sw(LOAD_IN, '━●')} Acute 訓練指數</dt>
+      <dd>Each day's 訓練指數 (all activities summed) in full, plus every earlier day at
+        what is left of it. Steady training reads as its ${ACUTE_DAYS}-day total.</dd>
+      <dt>${sw('var(--muted)', '▮', ';opacity:.45')} Chronic band</dt>
+      <dd>Chronic × ${ACWR_LO} to × ${ACWR_HI}, the green range: dots above or below it are
+        orange, and red past × ${ACWR_SPIKE} — the thresholds of 7-Day Acute EP, since the
+        model is the same.</dd>
+      <dt>Dots — Acute ÷ Chronic</dt>
+      <dd>${sw(LOAD_IN, '●')} ${ACWR_LO}–${ACWR_HI} in range ·
+        ${sw(LOAD_ORANGE, '●')} under ${ACWR_LO} or over ${ACWR_HI} ·
+        ${sw(LOAD_RED, '●')} over ${ACWR_SPIKE}</dd>
+      <dt>${sw('#b3746e', '▮', ';opacity:.5')} ${sw('#8f3f38', '▮', ';opacity:.7')} Background</dt>
+      <dd>Days Garmin flagged Recovery (light) or Strained (dark).</dd>
+      <dt>${glossRule(LOAD_REF, 'dashed', 1.5)} Chronic 訓練指數 overlay</dt>
+      <dd>${CHRONIC_DAYS}-day EWMA of daily 訓練指數, rest days counted as 0, per week — the
+        middle of the band. The band is drawn from it whether the line is on or off.</dd>
+      <dt>Not counted</dt>
+      <dd>An activity RQ gave no 訓練指數 adds 0. The tooltip lists each day's activities.</dd>${glossOverlays()}
     </dl>`;
 })();
 
@@ -4214,7 +4235,7 @@ function loadSampleData() {
   // Nothing here synthesises Garmin's own load model, so the Garmin 7-Day Acute Load
   // card hides itself rather than showing made-up Garmin numbers.
   _trainingLoad = [];
-  _rq = [];          // likewise RQ: no made-up 跑力
+  _rq = [];          // likewise RQ: no made-up 訓練指數
   renderAll(sessions, sleepMap);
   renderLastSync(null);
   setStatus('#93a77f', `Sample · ${sessions.length} sessions · ${Object.keys(sleepMap).length} sleep nights`);

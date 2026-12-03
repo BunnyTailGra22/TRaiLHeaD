@@ -18,8 +18,8 @@ a Python job that runs on GitHub Actions at 10:00 and 22:00 (UTC+8). This repo i
 front end. The tab bar shows **Updated …**, the time the last sync run finished. It is in your
 browser's timezone and comes from the sheet's `Meta` tab, so it isn't the time you loaded the page.
 
-A second, optional sheet — **RQ_Sync_Sheet**, Running Quotient's per-activity 跑力 and 訓練指數 —
-is written nightly (23:07 UTC+8) by the same repo's RQ job and read for one chart; without it that
+A second, optional sheet — **RQ_Sync_Sheet**, Running Quotient's per-activity numbers —
+is written nightly (23:07 UTC+8) by the same repo's RQ job; its 訓練指數 feeds one chart; without it that
 card simply hides.
 
 ---
@@ -46,7 +46,7 @@ same render path as real data.
 | Cumulative EP | Monthly EP, road vs trail |
 | 7-Day Acute EP (full width) | |
 | Garmin 7-Day Acute Load (full width) | |
-| RQ 跑力 & 訓練指數 (full width) | |
+| RQ 7-Day Acute 訓練指數 (full width) | |
 | Recent 8 Weeks load table (full width) | |
 | Distribution by Category | 專項訓練 Seasonality — EPH by season on the 劍 / 劍中劍 courses |
 | 專項訓練 Long Runs — every session over 20 km | Course Heatmap — Slope % vs. EP, a static reference figure |
