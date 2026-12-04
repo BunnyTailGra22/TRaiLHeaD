@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#e9e4dc" id="meta-theme-color">
+<meta name="theme-color" content="#FFFFFF" id="meta-theme-color">
 <script>
 // Runs before the stylesheet paints: a stored choice wins, otherwise follow the OS.
 (function () {
@@ -16,137 +16,170 @@
 })();
 </script>
 <title>TRaiLHEAD · Training Dashboard</title>
+<!-- VDA type: Segoe UI → Inter → Noto Sans TC for words, Roboto Mono for numbers. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root {
   color-scheme: light;
-  /* Morandi · light minimalist */
-  --bg: #e9e4dc; --card: #f9f6f1; --card2: #ece6dd; --border: #dcd4c8;
-  --text: #453f37; --muted: #6f675c;   /* muted darkened for AA-legible labels */
-  /* Chart chrome. These were hardcoded in the JS; naming them is what lets the
-     canvases follow the theme, since Chart.js cannot read CSS variables itself. */
-  --grid: rgba(79,72,63,0.08);         /* axis gridlines */
-  --band: rgba(157,148,136,0.28);      /* every baseline / optimal-range fill */
-  --tip-bg: #f9f6f1; --tip-title: #453f37;
-  --shade-recovery: rgba(179,116,110,0.11);
-  --shade-strained: rgba(143,63,56,0.16);
-  --shade-fatigue: rgba(171,90,82,0.16);   /* HRV ↓ + RHR ↑ night wash */
-  --hrvrhr-hrv: #6b8f5e; --hrvrhr-rhr: #3f6f99;   /* HRV vs Resting HR: green / blue */
-  --road: #5f7d8c; --trail: #8a9a5b;   /* deepened for contrast on white */
-  --y2024: #5f7d8c; --y2025: #8a9a5b; --y2026: #a5602a;  /* spread on lightness+hue */
-  --hrv: #9c8196; --sleep: #6f97a6; --weight: #b39555; --spo2: #7f9d78;
-  --rhr: #b3746e; --bb: #bd9a4f; --resp: #7e8aa2;
-  --red: #b3746e; --yellow: #bd9a4f; --green: #7f9d78;
-  --vo2: #4f7396;                      /* VO₂ Max overlay — its own hue, off the load palette */
-  /* Training Load ratio chart: one solid line per model. Off the zone hues (green /
-     orange / red) and stepped in lightness (dark → mid → light), so the three also
-     separate in greyscale. */
-  --load-ep: #453f37; --load-garmin: #3f6f99; --load-rq: #b07aa6;
+  /* ── Visual Design Architecture v1.2 (2d-visual-design skill) ─────────────────────
+     Neutrals, then the 04A Color Blind data roles: blue = the reading, grey = context,
+     orange = the one thing to notice. Light by default; dark is charcoal, never black. */
+  --text-primary: #2E333B; --text-secondary: #57606C; --text-muted: #7B848F; --text-faint: #A3ACB9;
+  --border-grid: #C8D0D9; --surface-page: #FFFFFF; --surface-panel: #F4F6F8;
+  --data: #1170AA;          /* main data                                              */
+  --ctx-1: #57606C;         /* context, strong — prior year, 2nd model, RHR            */
+  --ctx-2: #7B848F;         /* context, light — older year, road, 3rd model, chronic   */
+  --series-5: #5FA2CE;      /* categorical #5 — fills / outlined marks only on white   */
+  --data-light: #A3CCE9;    /* categorical #8 — fills behind text only                 */
+  --hi-fill: #FC7D0B;       /* attention — fills and marks                             */
+  --hi-text: #C85200;       /* attention — text and outlines (orange text is never FC7D0B on white) */
+  --on-data: #FFFFFF;       /* text on a --data fill                                   */
+  --tile: #F4F6F8;          /* KPI / stat tile fill                                    */
+  --font-text: "Segoe UI", Inter, "Noto Sans TC", "Noto Sans CJK TC", system-ui, sans-serif;
+  --font-mono: "Roboto Mono", "Noto Sans Mono CJK TC", "DejaVu Sans Mono", ui-monospace, monospace;
+
+  /* Component names. Aliases of the tokens above, so components never hold a raw value.
+     Chart.js cannot read CSS variables, so TH() reads these at render time. */
+  --bg: var(--surface-page); --card: var(--surface-page); --card2: var(--surface-panel);
+  --border: var(--border-grid);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);  /* every small label: text.secondary passes 4.5:1, text.muted (3.8:1) does not */
+  --grid: var(--border-grid);
+  --band: rgba(163,172,185,0.24);           /* every reference band: 0.8–1.2×, baselines */
+  --tip-bg: var(--surface-panel); --tip-title: var(--text-primary);
+  --shade-recovery: rgba(17,112,170,0.08);  /* Garmin Recovery — a quiet blue wash        */
+  --shade-strained: rgba(252,125,11,0.14);  /* Garmin Strained — the attention wash        */
+  --shade-fatigue: rgba(252,125,11,0.10);   /* HRV ↓ + RHR ↑ night                         */
+  --hrvrhr-hrv: var(--data); --hrvrhr-rhr: var(--ctx-1);
+  --road: var(--ctx-2); --trail: var(--data);
+  --hrv: var(--data); --sleep: var(--data); --weight: var(--data); --spo2: var(--ctx-2);
+  --rhr: var(--ctx-1); --bb: var(--ctx-1); --resp: var(--series-5);
+  --red: var(--hi-text); --yellow: var(--hi-fill); --green: var(--data);
+  --vo2: var(--ctx-1);
+  --load-ep: var(--data); --load-garmin: var(--ctx-1); --load-rq: var(--ctx-2);
+  /* Sleep quality is ordinal: a sequential blue ramp (proposed, VDA), best = darkest on
+     light. Poor is the attention tier, so it leaves the ramp for orange and a ▲. */
+  --sq-excellent: #0B3A57; --sq-good: #1170AA; --sq-fair: #5FA2CE; --sq-poor: #FC7D0B;
+  /* Categorical order, for categories with no ranking (專項 courses). */
+  --cat-1: #1170AA; --cat-2: #FC7D0B; --cat-3: #A3ACB9; --cat-4: #57606C; --cat-5: #5FA2CE;
 }
+.sq-sw[data-q="Excellent"] { color: var(--sq-excellent); } .sq-sw[data-q="Good"] { color: var(--sq-good); }
+.sq-sw[data-q="Fair"] { color: var(--sq-fair); } .sq-sw[data-q="Poor"] { color: var(--sq-poor); }
 
 /* ── Dark theme ───────────────────────────────────────────────────────────────
-   Warm near-black rather than neutral grey, so the Morandi hues keep their
-   character. The data colours are lifted a little: the light palette was
-   deepened for contrast on a pale card, which makes it muddy on a dark one. */
+   Charcoal #2E333B, the lightest grey where text, data and focus colours all pass
+   4.5:1. Data blue lifts to #5FA2CE (#1170AA drops to 2.4:1 here) and orange text
+   becomes #FC7D0B. Only the tokens change; the aliases follow. */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1c1a18; --card: #26231f; --card2: #312d28; --border: #3d3832;
-  --text: #ece6dd; --muted: #a79d91;
-  --grid: rgba(236,230,221,0.09);
-  --band: rgba(167,157,145,0.20);
-  --tip-bg: #312d28; --tip-title: #ece6dd;
-  --shade-recovery: rgba(199,132,126,0.14);
-  --shade-strained: rgba(176,78,70,0.20);
-  --shade-fatigue: rgba(208,126,118,0.20);
-  --hrvrhr-hrv: #a3c79a; --hrvrhr-rhr: #7fa8d6;
-  --road: #7fa3b5; --trail: #a6b974;
-  --y2024: #7fa3b5; --y2025: #a6b974; --y2026: #cd7e3c;
-  --hrv: #bb9db3; --sleep: #8fb8c7; --weight: #d0b069; --spo2: #9bbb93;
-  --rhr: #d08f88; --bb: #d7b465; --resp: #98a5bf;
-  --red: #d08f88; --yellow: #d7b465; --green: #9bbb93;
-  --vo2: #8fb0d2;
-  --load-ep: #ece6dd; --load-garmin: #7fa8d6; --load-rq: #a8789f;
+  --text-primary: #E6E9ED; --text-secondary: #A3ACB9; --text-muted: #A3ACB9; --text-faint: #A3ACB9;
+  --border-grid: #57606C; --surface-page: #2E333B; --surface-panel: #3A414B;
+  --data: #5FA2CE; --ctx-1: #C8D0D9; --ctx-2: #A3ACB9; --series-5: #A3CCE9; --data-light: #1170AA;
+  --hi-text: #FC7D0B; --on-data: #2E333B;
+  --tile: #2E333B;          /* secondary text on #3A414B is 4.49:1, so dark tiles stay on the page */
+  --tile-border: #57606C;
+  --band: rgba(163,172,185,0.16);
+  --shade-recovery: rgba(95,162,206,0.12);
+  --shade-strained: rgba(252,125,11,0.18);
+  --shade-fatigue: rgba(252,125,11,0.12);
+  --sq-excellent: #E3EEF7; --sq-good: #A3CCE9; --sq-fair: #5FA2CE; --sq-poor: #FC7D0B;   /* best = lightest on dark */
+  --cat-1: #5FA2CE; --cat-2: #FC7D0B; --cat-3: #A3ACB9; --cat-4: #C8D0D9; --cat-5: #A3CCE9;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { max-width: 100%; overflow-x: hidden; }
-body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; font-size: 13px; min-height: 100vh; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-text); font-size: 1rem; line-height: 1.4; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+/* Numbers are mono everywhere: KPIs, data labels, value ticks, tables. */
+.num, .lt-val, .bs-value, .s-card .value, .rhr7-figs b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
 
 /* NAV */
-nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 100; }
-.nav-title { font-size: 15px; font-weight: 700; letter-spacing: 0.04em; }
-.nav-title span { color: var(--trail); }
+nav { display: flex; align-items: center; justify-content: space-between; padding: 12px 32px; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 100; }
+.nav-title { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.02em; }
+.nav-title span { color: var(--data); }
 .nav-right { display: flex; gap: 8px; align-items: center; }
 #status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 4px; }
-#status-msg { color: var(--muted); font-size: 12px; }
-button.btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--card2); color: var(--text); cursor: pointer; font-size: 12px; }
-button.btn:hover { border-color: var(--muted); background: var(--card); }
-button.btn.primary { background: var(--road); border-color: var(--road); color: #fff; font-weight: 600; }
+#status-msg { color: var(--muted); font-size: 1rem; }
+button.btn { padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font: inherit; font-size: 1rem; }
+button.btn:hover { background: var(--card2); }
+button.btn.primary { background: var(--data); border-color: var(--data); color: var(--on-data); font-weight: 600; }
 
 /* CONFIG */
-#config-panel { background: var(--card); border-bottom: 1px solid var(--border); padding: 20px 24px; display: none; }
+#config-panel { background: var(--card); border-bottom: 1px solid var(--border); padding: 24px 32px; display: none; }
 #config-panel.open { display: block; }
 .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 900px; }
-.config-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; grid-column: 1 / -1; }
+.config-section-title { font-size: 1.2rem; font-weight: 600; color: var(--text); margin-bottom: 8px; grid-column: 1 / -1; }
 .field { display: flex; flex-direction: column; gap: 4px; }
-.field label { font-size: 11px; color: var(--muted); }
-.field input { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; color: var(--text); padding: 7px 10px; font-size: 12px; width: 100%; }
-.field input:focus { outline: none; border-color: var(--road); }
+.field label { font-size: 1rem; color: var(--muted); }
+.field input { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text); padding: 8px 12px; font: inherit; font-size: 1rem; width: 100%; }
+.field input:focus { outline: 2px solid var(--data); outline-offset: -1px; border-color: var(--data); }
 .config-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; grid-column: 1 / -1; }
-.config-note { grid-column: 1 / -1; font-size: 11px; color: var(--muted); line-height: 1.6; background: var(--card2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; }
-.config-note code { background: var(--bg); padding: 1px 5px; border-radius: 3px; font-family: monospace; color: var(--road); }
+.config-note { grid-column: 1 / -1; font-size: 1rem; color: var(--muted); line-height: 1.5; background: var(--card2); border-radius: 8px; padding: 12px 16px; }
+.config-note code { background: var(--bg); padding: 0 4px; border-radius: 4px; font-family: var(--font-mono); color: var(--text); }
 .config-actions { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 4px; }
 
 /* MAIN */
-main { padding: 20px 24px; }
+main { padding: 24px 32px 48px; max-width: 1600px; margin: 0 auto; }
 
 /* TABS */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
-.tab { padding: 9px 16px; font-size: 12px; font-weight: 600; letter-spacing: 0.03em; color: var(--muted);
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+.tab { padding: 8px 16px; font-size: 1.2rem; font-weight: 600; color: var(--muted);
   cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; user-select: none; white-space: nowrap; }
 .tab:hover { color: var(--text); }
-.tab.active { color: var(--text); border-bottom-color: var(--road); }
+.tab.active { color: var(--text); border-bottom-color: var(--data); }
 .tab-panel { display: none; }
-.tab-panel.active { display: flex; flex-direction: column; gap: 20px; }
+.tab-panel.active { display: flex; flex-direction: column; gap: 24px; }
+/* Page headline: the tab's takeaway as a sentence, then what it is read from. */
+.page-head h1 { font-size: 1.833rem; font-weight: 700; line-height: 1.25; }
+.page-head .page-sub { font-size: 1.25rem; color: var(--muted); margin-top: 4px; }
+.page-head h1:empty, .page-head .page-sub:empty { display: none; }
+/* Card takeaway: the chart's conclusion as a sentence. The topic title below it drops
+   to the description role; with no data the takeaway is empty and the topic leads. */
+.takeaway { font-size: 1.2rem; font-weight: 600; line-height: 1.3; color: var(--text); margin-bottom: 4px; }
+.takeaway:empty { display: none; }
+.source-line { font-size: 0.8rem; color: var(--text-faint); }
 /* Last sync stamp — sits at the far end of the tab bar, so it shows on both tabs and
    survives the phone breakpoint that hides #status-msg. On the narrowest phones it wraps
    after "Updated" (the date itself is joined with no-break spaces) rather than overflow. */
-#last-sync { margin-left: auto; align-self: center; font-size: 11px; color: var(--muted); text-align: right; line-height: 1.3; }
+#last-sync { margin-left: auto; align-self: center; font-size: 1rem; color: var(--muted); text-align: right; line-height: 1.3; }
 #last-sync:empty { display: none; }
 
 /* SUMMARY CARDS */
-.summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.s-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
-.s-card .label { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-.s-card .value { font-size: 28px; font-weight: 600; line-height: 1; margin-bottom: 4px; letter-spacing: -0.01em; }
-.s-card .sub { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
-.s-card .bar-bg { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.summary-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 16px; }
+.s-card { background: var(--tile); border: 1px solid var(--tile-border, transparent); border-radius: 8px; padding: 16px; }
+.s-card .label { font-size: 1rem; color: var(--muted); margin-bottom: 4px; }
+.s-card .value { font-size: 3rem; font-weight: 700; line-height: 1.1; margin-bottom: 4px; color: var(--data); white-space: nowrap; }
+.s-card .sub { font-size: 1rem; color: var(--muted); margin-bottom: 8px; }
+.s-card .bar-bg { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
 .s-card .bar-fill { height: 100%; border-radius: 2px; display: flex; }
-.s-card .tag { font-size: 11px; color: var(--muted); }
-.s-card .tag.up { color: var(--green); }
-.s-card .tag.down { color: var(--red); }
+.s-card .tag { font-size: 1rem; color: var(--muted); }
+.s-card .tag.up { color: var(--text); }
+.s-card .tag.down { color: var(--hi-text); }
 
 /* SECTION TITLE */
-.section-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.section-title { font-size: 1.2rem; font-weight: 600; line-height: 1.3; color: var(--text); margin-bottom: 12px; }
+/* Under a takeaway, the topic title is the chart's description. */
+.chart-card > .takeaway:not(:empty) + .chart-header .section-title { font-size: 1rem; font-weight: 400; color: var(--muted); }
 
 /* CHART CARD */
-.chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
-.chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+.chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; }
+.chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px 16px; }
 .chart-card canvas { display: block; }
 
 /* PILLS */
-.year-pills { display: flex; gap: 6px; }
-.pill { padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--card2); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600; user-select: none; }
-.pill.active-2024 { border-color: var(--y2024); color: var(--y2024); background: rgba(95,125,140,0.15); }
-.pill.active-2025 { border-color: var(--y2025); color: var(--y2025); background: rgba(138,154,91,0.15); }
-.pill.active-2026 { border-color: var(--y2026); color: var(--y2026); background: rgba(165,96,42,0.15); }
-.metric-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-.mpill { padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--card2); color: var(--muted); cursor: pointer; font-size: 12px; user-select: none; }
-.mpill.active { border-color: var(--text); color: var(--text); background: var(--card2); }
-.mpill-hint { align-self: center; color: var(--muted); font-size: 11px; }
+.year-pills { display: flex; gap: 4px; }
+.pill { padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; font-size: 1rem; user-select: none; }
+.pill.active { border-color: var(--data); color: var(--on-data); background: var(--data); }
+.metric-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.mpill { padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; font-size: 1rem; user-select: none; }
+.mpill.active { border-color: var(--data); color: var(--on-data); background: var(--data); }
+.mpill-hint { align-self: center; color: var(--muted); font-size: 1rem; }
 
 /* LAYOUTS */
-.two-col  { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; }
-.grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two-col  { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; }
+.grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 /* min-width:0 stops wide children (tables/canvas) from blowing out grid columns */
 .grid-2x2 > .chart-card, .two-col > * , .summary-grid > * , .bio-stat-grid > * { min-width: 0; }
 
@@ -156,10 +189,10 @@ main { padding: 20px 24px; }
 .chart-box > canvas { width: 100% !important; height: 100% !important; display: block; }
 .grid-2x2 .chart-box { height: 220px; }
 /* Training tab: paired rows share a height so each two-col row aligns */
-#cumul-box, #monthly-box, #box-box, #focus-box { height: 280px; }
+#cumul-box, #monthly-box, #box-box, #focus-box { height: 320px; }
 /* Training Load: the ratio chart in card 1 and the active model's chart in card 2 sit
    one above the other on the same date axis, at one shared height. */
-#ratio-box, #rolling-box, #garminload-box, #rq-box { height: 300px; }
+#ratio-box, #rolling-box, #garminload-box, #rq-box { height: 320px; }
 /* Recovery row 2 pairs HRV with Vitals. Vitals carries an extra metric-pill row above
    its chart, so bio-box gets that height back to keep the two plot areas level. */
 #bio-box   { height: 330px; }
@@ -167,47 +200,49 @@ main { padding: 20px 24px; }
 /* Recovery row 2 pairs HRV vs Resting HR with Body Composition. Body Composition stacks
    one more row above its plot (metric pills under the scope pills), so HRV vs Resting HR
    gets that height back to keep the two plots' bottom edges level. */
-#hrvrhr-box { height: 320px; }
-#body-box   { height: 300px; }
+#hrvrhr-box { height: 340px; }
+#body-box   { height: 320px; }
 #raster-box { height: 420px; }
 #perf-box  { height: 420px; }
 
 /* SHAPE/STATUS KEY — legend for the marker shapes used on the dot charts */
-.shape-key { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 11px; color: var(--muted); }
+.shape-key { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; font-size: 1rem; color: var(--muted); }
 .shape-key span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.shape-key i { font-style: normal; font-size: 12px; line-height: 1; }
+.shape-key i { font-style: normal; font-size: 1rem; line-height: 1; }
 
 /* BIO STAT CARDS */
-.bio-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
-.bio-stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
-.bio-stat .bs-icon  { font-size: 18px; margin-bottom: 6px; }
-.bio-stat .bs-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 4px; }
-.bio-stat .bs-value { font-size: 22px; font-weight: 700; }
-.bio-stat .bs-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.bio-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 24px; }
+.bio-stat { background: var(--tile); border: 1px solid var(--tile-border, transparent); border-radius: 8px; padding: 12px; min-width: 0; }
+.bio-stat .bs-icon  { display: none; }   /* emoji icons are decoration: VDA keeps flat */
+.bio-stat .bs-label { font-size: 1rem; color: var(--muted); margin-bottom: 4px; line-height: 1.3; }
+.bio-stat .bs-value { font-size: 2.25rem; font-weight: 700; line-height: 1.15; color: var(--data); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bio-stat .bs-sub   { font-size: 1rem; color: var(--muted); margin-top: 4px; }
 
 /* RHR 7-day rolling tracker — the panel above the chart in Recovery Vitals' RHR mode */
-#rhr7-panel { border: 1px solid var(--border); border-radius: 10px; background: var(--card2); padding: 14px; margin-top: 16px; }
+#rhr7-panel { border: 1px solid var(--border); border-radius: 8px; background: var(--card2); padding: 16px; margin-top: 16px; }
 .rhr7-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-.rhr7-chip { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px; color: #fff; white-space: nowrap; }
-.rhr7-figs { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--muted); align-items: baseline; }
-.rhr7-figs b { color: var(--text); font-size: 15px; font-weight: 700; margin-right: 2px; }
-.rhr7-action { font-size: 12px; color: var(--text); line-height: 1.55; }
+.rhr7-chip { font-size: 1rem; font-weight: 600; padding: 0 8px; border-radius: 4px; border: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.rhr7-figs { display: flex; gap: 16px; flex-wrap: wrap; font-size: 1rem; color: var(--muted); align-items: baseline; }
+.rhr7-figs b { color: var(--text); font-size: 1.2rem; font-weight: 700; margin-right: 2px; }
+.rhr7-action { font-size: 1rem; color: var(--text); line-height: 1.55; }
 .rhr7-action em { font-style: normal; color: var(--muted); }
-.rhr7-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.rhr7-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 1rem; color: var(--muted); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .rhr7-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.rhr7-legend i { font-style: normal; font-size: 12px; line-height: 1; }
-.rhr7-src { font-size: 11px; color: var(--muted); margin-top: 10px; }
+.rhr7-legend i { font-style: normal; font-size: 1rem; line-height: 1; }
+.rhr7-src { font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
 .rhr7-src a { color: var(--muted); }
 
 /* LOAD TABLE */
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; min-width: 0; max-width: 100%; }
-.load-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 480px; }
-.load-table th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
-.load-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.load-table { width: 100%; border-collapse: collapse; font-size: 1rem; min-width: 480px; }
+.load-table th { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 1rem; font-weight: 500; white-space: nowrap; }
+.load-table td { padding: 8px 12px; border-bottom: 1px solid var(--card2); white-space: nowrap; }
+.load-table td.peak { color: var(--hi-text); font-weight: 500; }
+.load-table .peak-tag { font-family: var(--font-text); font-size: 0.8rem; border: 1px solid var(--hi-fill); color: var(--hi-text); border-radius: 4px; padding: 0 4px; margin-left: 8px; }
 .load-table tr:hover td { background: var(--card2); }
 /* Per-card PNG export. Sits in the header, quiet until the card is hovered. */
 .card-dl { background: transparent; border: 1px solid var(--border); color: var(--muted);
-  border-radius: 6px; font-size: 11px; line-height: 1; padding: 4px 7px; cursor: pointer;
+  border-radius: 4px; font-size: 1rem; line-height: 1; padding: 4px 8px; cursor: pointer;
   opacity: 0; transition: opacity .15s, background .15s; }
 .chart-card:hover .card-dl, .card-dl:focus { opacity: 1; }
 .card-dl:hover { background: var(--card2); color: var(--text); }
@@ -217,17 +252,16 @@ main { padding: 20px 24px; }
 .title-wrap { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .info-btn { flex: none; width: 18px; height: 18px; padding: 0; border-radius: 50%;
   border: 1px solid var(--border); background: transparent; color: var(--muted);
-  font: italic 600 11px/1 Georgia, 'Times New Roman', serif; cursor: pointer;
+  font: italic 600 0.8rem/1 Georgia, 'Times New Roman', serif; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; }
 .info-btn:hover, .info-btn[aria-expanded="true"] { background: var(--card2); color: var(--text); }
-.info-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.info-btn:focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
 .info-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 50;
-  width: min(420px, calc(100vw - 56px)); padding: 12px 14px; border-radius: 10px;
+  width: min(440px, calc(100vw - 56px)); padding: 12px 16px; border-radius: 8px;
   background: var(--tip-bg); border: 1px solid var(--border); color: var(--text);
-  font-size: 12px; line-height: 1.5; }
+  font-size: 1rem; line-height: 1.5; }
 .info-pop.open { display: block; }
-.info-pop .info-head { font-size: 10px; font-weight: 700; letter-spacing: .1em;
-  text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.info-pop .info-head { font-size: 1.2rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
 .info-pop .info-lead { margin-bottom: 10px; }
 .info-pop dl { padding-top: 8px; border-top: 1px solid var(--border); }
 .info-pop dt { font-weight: 600; margin-top: 7px; }
@@ -237,18 +271,21 @@ main { padding: 20px 24px; }
 .shape-key [hidden] { display: none !important; }
 /* A wash swatch for the shape key — a filled square, since the wash is an area, not a mark. */
 .shape-key i.wash-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px;
-  background: var(--shade-fatigue); border: 1px solid rgba(171,90,82,0.6); }   /* .shape-key span would override it */
+  background: var(--shade-fatigue); border: 1px solid var(--hi-fill); }   /* .shape-key span would override it */
 
 /* Static reference figure — a PNG, not a canvas, so it scales by width alone. */
 .static-figure { display: block; max-width: 760px; margin: 0 auto; }
 .static-figure img { width: 100%; height: auto; display: block;
-  border: 1px solid var(--border); border-radius: 10px; }
+  border: 1px solid var(--border); border-radius: 8px; }
 /* Long-run log: can run to dozens of rows, so cap the height and pin the header. */
 .longrun-scroll { max-height: 440px; overflow: auto; }
-.longrun-scroll .load-table { min-width: 600px; }
+/* Dense: ten columns, so the table drops one type role (0.8rem) rather than to an in-between size. */
+.longrun-scroll .load-table { min-width: 600px; font-size: 0.8rem; }
+.longrun-scroll .load-table th { font-size: 0.8rem; }
 .longrun-scroll .load-table th, .longrun-scroll .load-table td { padding-left: 8px; padding-right: 8px; }
 .longrun-scroll .load-table thead th { position: sticky; top: 0; background: var(--card); z-index: 1; }
 .load-table th.num, .load-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.load-table td.num { font-family: var(--font-mono); }
 /* Activity absorbs whatever width the other nine columns leave and ellipsizes the rest;
    the full name is on the cell's title. The table's min-width keeps it from vanishing. */
 .load-table td.lr-name { width: 100%; max-width: 1px; overflow: hidden; text-overflow: ellipsis; }
@@ -263,48 +300,51 @@ main { padding: 20px 24px; }
 /* TRAINING LOAD — summary tiles, verdict, key, and the detail card's model tabs. A tile
    that is out of range takes a tint of its zone colour; the zone is also named in words
    with a glyph (✓ ↑ ↓ ⚠), so colour is never the only signal. */
-.load-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.load-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .load-tiles.n2 { grid-template-columns: repeat(2, 1fr); }
 .load-tiles.n1 { grid-template-columns: 1fr; }
 .load-tiles > * { min-width: 0; }
-.load-tile { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--card); }
-.load-tile.zone-above, .load-tile.zone-below { background: rgba(192,133,82,0.10); border-color: rgba(192,133,82,0.45); }
-.load-tile.zone-red { background: rgba(171,90,82,0.12); border-color: rgba(171,90,82,0.55); }
-.load-tile .lt-src { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+.load-tile { border: 2px solid var(--tile-border, transparent); border-radius: 8px; padding: 16px; background: var(--tile); }
+.load-tile.zone-above, .load-tile.zone-below, .load-tile.zone-red { border-color: var(--hi-fill); }
+.load-tile.zone-above .lt-val, .load-tile.zone-below .lt-val, .load-tile.zone-red .lt-val { color: var(--hi-text); }
+.load-tile .lt-src { font-size: 1rem;
   color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.load-tile .lt-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 2px; }
-.load-tile .lt-val { font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-.load-tile .lt-zone { font-size: 13px; font-weight: 600; }
-.load-tile .lt-meta { font-size: 11px; color: var(--muted); }
-.load-tile .lt-asof { font-size: 11px; color: var(--muted); margin-top: 4px; }
-.load-tile .lt-asof.behind { color: #c08552; font-weight: 600; }
-.load-verdict { font-size: 13px; margin: 12px 2px 10px; }
-.load-verdict b { font-weight: 700; }
+.load-tile .lt-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0; }
+.load-tile .lt-val { font-size: 3rem; font-weight: 700; line-height: 1.1; color: var(--data); }
+.load-tile .lt-zone { font-size: 1rem; font-weight: 500; }
+.load-tile .lt-meta { font-size: 1rem; color: var(--muted); }
+.load-tile .lt-asof { font-size: 1rem; color: var(--muted); margin-top: 4px; }
+.load-tile .lt-asof.behind { color: var(--hi-text); font-weight: 500; }
+.load-verdict { font-size: 1.2rem; margin: 16px 0 12px; }
+.load-verdict b { font-weight: 600; }
+.load-verdict .attn { color: var(--hi-text); }
 .load-verdict:empty { display: none; }
 .load-key { margin-bottom: 8px; }
 #load-scope-pills { margin-left: auto; }
 .load-key i.lk-line { display: inline-block; width: 20px; vertical-align: middle; border-top-width: 2.5px; }
-.load-key i.lk-band { display: inline-block; width: 12px; height: 10px; border-radius: 2px; background: var(--band); }
-.load-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: var(--card2); border-radius: 10px; padding: 4px; }
-.load-tab { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
-  padding: 7px 12px; border-radius: 7px; cursor: pointer; min-height: 32px; touch-action: manipulation; }
+.load-key i.lk-band { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--band); }
+.load-tabs { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.load-tab { border: 0; border-right: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 1rem;
+  padding: 4px 12px; cursor: pointer; min-height: 32px; touch-action: manipulation; }
+.load-tab:last-of-type { border-right: 0; }
 .load-tab:hover { color: var(--text); }
-.load-tab.active { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
-.load-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.load-tab.active { background: var(--data); color: var(--on-data); }
+.load-tab:focus-visible { outline: 2px solid var(--data); outline-offset: -2px; }
 .load-tab[hidden], .load-pane[hidden] { display: none; }
 /* The section ⓘ covers all three models, so it gets more room and scrolls if it must. */
 .info-pop.info-pop-wide { width: min(560px, calc(100vw - 56px)); max-height: min(70vh, 640px); overflow: auto; }
-.info-pop dt.info-sec { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 10px;
-  letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.info-pop dt.info-sec { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 1rem;
+  font-weight: 600; color: var(--text); }
 
 /* EMPTY */
 .empty { text-align: center; padding: 40px; color: var(--muted); }
-.empty p { margin-top: 8px; font-size: 12px; }
+.empty p { margin-top: 8px; font-size: 1rem; }
 
 /* RANGE PILLS */
-.range-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-.rpill { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--card2); color: var(--muted); cursor: pointer; font-size: 12px; user-select: none; touch-action: manipulation; }
-.rpill.active { border-color: var(--hrv); color: var(--hrv); background: rgba(156,129,150,0.15); }
+.range-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.rpill { padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; font-size: 1rem; user-select: none; touch-action: manipulation; }
+.rpill.active { border-color: var(--data); color: var(--on-data); background: var(--data); }
+.pill:hover, .mpill:hover, .rpill:hover { border-color: var(--muted); }
 
 /* PILL TOUCH TARGETS */
 .pill, .mpill, .rpill { min-height: 32px; display: inline-flex; align-items: center; }
@@ -323,66 +363,64 @@ main { padding: 20px 24px; }
 
 /* ── TABLET (≤ 900px) ──────────────────────────────────────────────────── */
 @media (max-width: 900px) {
-  main { padding: 14px 16px; gap: 14px; }
+  main { padding: 16px; }
   nav  { padding: 12px 16px; }
-  .summary-grid  { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .summary-grid  { grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .two-col, .grid-2x2 { grid-template-columns: 1fr; }
   .bio-stat-grid { grid-template-columns: repeat(2, 1fr); }
   .config-grid   { grid-template-columns: 1fr; }
   .config-cols   { grid-template-columns: repeat(2, 1fr); }
   .grid-2x2 .chart-box { height: 200px; }
-  #cumul-box, #monthly-box, #ratio-box, #rolling-box, #garminload-box, #rq-box, #box-box, #focus-box { height: 240px; }
+  #cumul-box, #monthly-box, #ratio-box, #rolling-box, #garminload-box, #rq-box, #box-box, #focus-box { height: 280px; }
   .load-tiles { gap: 8px; }
-  .load-tile { padding: 10px 12px; }
-  .load-tile .lt-val { font-size: 24px; }
+  .load-tile { padding: 12px; }
+  .load-tile .lt-val { font-size: 2.25rem; }
   #bio-box   { height: 240px; }
   #vitals-box { height: 260px; }
-  #hrvrhr-box, #body-box { height: 260px; }
+  #hrvrhr-box, #body-box { height: 280px; }
 }
 
 /* ── PHONE (≤ 600px) ───────────────────────────────────────────────────── */
 @media (max-width: 600px) {
-  body { font-size: 12px; }
-  main { padding: 10px 12px; gap: 12px; }
+  main { padding: 12px; }
+  .page-head h1 { font-size: 1.5rem; }
+  .page-head .page-sub { font-size: 1rem; }
 
   /* Nav — hide subtitle on small screens */
-  nav { padding: 10px 14px; }
+  nav { padding: 8px 12px; }
   .nav-title span:last-child { display: none; }
   #status-msg { display: none; }
-  button.btn { padding: 7px 11px; font-size: 12px; }
+  button.btn { padding: 4px 8px; }
 
   /* Summary cards — 1 column on very small phones */
   .summary-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .s-card { padding: 12px 14px; }
-  .s-card .value { font-size: 22px; }
+  .s-card { padding: 12px; }
+  .s-card .value { font-size: 2.25rem; }
 
   /* Charts shorter on phones */
-  .chart-card { padding: 14px; }
+  .chart-card { padding: 16px; }
   .chart-header { flex-direction: column; align-items: flex-start; gap: 10px; }
   .grid-2x2 .chart-box { height: 180px; }
-  #cumul-box, #monthly-box, #ratio-box, #rolling-box, #garminload-box, #rq-box, #box-box, #focus-box { height: 220px; }
+  #cumul-box, #monthly-box, #ratio-box, #rolling-box, #garminload-box, #rq-box, #box-box, #focus-box { height: 240px; }
   /* Three tiles stack on a phone; each becomes one compact row. */
   .load-tiles, .load-tiles.n2 { grid-template-columns: 1fr; }
-  .load-tab { font-size: 11px; padding: 6px 9px; }
+  .load-tab { padding: 4px 8px; }
   #bio-box   { height: 220px; }
   #vitals-box { height: 240px; }
   #hrvrhr-box, #body-box { height: 240px; }
 
   /* Bio stat — 2 columns */
   .bio-stat-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .bio-stat { padding: 10px; }
-  .bio-stat .bs-value { font-size: 18px; }
+  .bio-stat { padding: 12px; }
+  .bio-stat .bs-value { font-size: 1.833rem; }
 
   /* Config — single column, smaller padding */
-  #config-panel { padding: 14px; }
+  #config-panel { padding: 16px; }
   .config-cols  { grid-template-columns: 1fr 1fr; }
 
   /* Pills wrap & larger tap targets */
-  .metric-pills, .year-pills, .range-pills { gap: 5px; }
-  .pill, .mpill, .rpill { font-size: 11px; padding: 5px 10px; }
+  .pill, .mpill, .rpill { padding: 4px 8px; }
 
-  /* Section titles */
-  .section-title { font-size: 10px; }
 }
 </style>
 </head>
@@ -393,27 +431,26 @@ main { padding: 20px 24px; }
   display:none; position:fixed; inset:0; z-index:9999;
   background:var(--bg); align-items:center; justify-content:center;">
   <div style="
-    background:var(--card); border:1px solid var(--border); border-radius:16px;
-    padding:40px 48px; text-align:center; max-width:360px; width:90%;">
-    <div style="font-size:28px; margin-bottom:12px;">🏔️</div>
-    <div style="font-size:16px; font-weight:700; letter-spacing:0.04em; margin-bottom:4px; color:var(--text);">
-      TRai<span style="color:var(--trail)">L</span>HEAD
+    background:var(--card); border:1px solid var(--border); border-radius:8px;
+    padding:48px; text-align:center; max-width:360px; width:90%;">
+    <div style="font-size:1.833rem; font-weight:700; letter-spacing:0.02em; margin-bottom:4px; color:var(--text);">
+      TRai<span style="color:var(--data)">L</span>HEAD
     </div>
-    <div style="font-size:12px; color:var(--muted); margin-bottom:28px;">Training Dashboard</div>
+    <div style="font-size:1rem; color:var(--muted); margin-bottom:32px;">Training Dashboard</div>
     <input id="gate-input" type="password" placeholder="Enter password"
       style="
-        width:100%; background:var(--bg); border:1px solid var(--border); border-radius:8px;
-        color:var(--text); padding:10px 14px; font-size:14px; text-align:center;
+        width:100%; background:var(--bg); border:1px solid var(--border); border-radius:4px;
+        color:var(--text); padding:8px 12px; font:inherit; font-size:1rem; text-align:center;
         outline:none; margin-bottom:12px; letter-spacing:0.1em;"
       onkeydown="if(event.key==='Enter') checkPassword()" />
     <button onclick="checkPassword()" style="
-      width:100%; padding:10px; border-radius:8px; border:none;
-      background:var(--road); color:#fff; font-weight:700; font-size:13px;
+      width:100%; padding:8px; border-radius:4px; border:none;
+      background:var(--data); color:var(--on-data); font:inherit; font-weight:600; font-size:1rem;
       cursor:pointer; margin-bottom:16px;">
       Unlock
     </button>
-    <div id="gate-error" style="font-size:12px; color:var(--red); min-height:16px;"></div>
-    <div style="margin-top:20px; font-size:11px; color:var(--muted); opacity:0.6;">
+    <div id="gate-error" style="font-size:1rem; color:var(--hi-text); min-height:24px;"></div>
+    <div style="margin-top:24px; font-size:0.8rem; color:var(--text-faint);">
       Secured · TRaiLHEAD
     </div>
   </div>
@@ -421,7 +458,7 @@ main { padding: 20px 24px; }
 
 <!-- NAV -->
 <nav>
-  <div class="nav-title">TRai<span>L</span>HEAD <span style="color:var(--muted);font-weight:400;font-size:12px;margin-left:6px;">Training Dashboard</span></div>
+  <div class="nav-title">TRai<span>L</span>HEAD <span style="color:var(--muted);font-weight:400;font-size:1rem;margin-left:8px;">Training Dashboard</span></div>
   <div class="nav-right">
     <span id="status-dot"></span><span id="status-msg">Not connected</span>
     <button class="btn" id="theme-btn" onclick="toggleTheme()" title="Switch light / dark">☾ Dark</button>
@@ -499,19 +536,22 @@ main { padding: 20px 24px; }
   <!-- ══ TRAINING TAB ══ -->
   <div id="tab-training" class="tab-panel active">
 
+  <div class="page-head"><h1 id="tr-headline"></h1><div class="page-sub" id="tr-sub"></div></div>
+
   <!-- SUMMARY CARDS -->
   <div>
-    <div class="section-title">Year-over-Year Summary</div>
+    <div class="section-title">Year-over-year summary</div>
     <div class="summary-grid" id="summary-cards">
-      <div class="s-card"><div class="label">No data loaded</div><div class="value" style="font-size:16px;color:var(--muted)">—</div><div class="sub">Open ⚙ Config to connect your Garmin sync sheet</div></div>
+      <div class="s-card"><div class="label">No data loaded</div><div class="value" style="font-size:1rem;color:var(--muted)">—</div><div class="sub">Open ⚙ Config to connect your Garmin sync sheet</div></div>
     </div>
   </div>
 
   <!-- ROW 1: Cumulative EP | Monthly EP -->
   <div class="two-col">
     <div class="chart-card">
+    <div class="takeaway" id="tk-cumul"></div>
       <div class="chart-header">
-        <div class="section-title" style="margin:0">Cumulative EP — Year-over-Year</div>
+        <div class="section-title" style="margin:0">Cumulative EP — year over year</div>
         <div class="metric-pills" id="cumul-metric-pills">
           <div class="mpill active" data-metric="ep">Total EP</div>
           <div class="mpill" data-metric="dist">Distance km</div>
@@ -523,8 +563,9 @@ main { padding: 20px 24px; }
     </div>
 
     <div class="chart-card">
+    <div class="takeaway" id="tk-monthly"></div>
       <div class="chart-header">
-        <div class="section-title" style="margin:0">Monthly EP — Road vs Trail</div>
+        <div class="section-title" style="margin:0">Monthly EP — road vs trail</div>
         <div class="year-pills" id="monthly-year-pills"></div>
       </div>
       <div class="chart-box" id="monthly-box"><canvas id="monthly-chart"></canvas></div>
@@ -541,7 +582,7 @@ main { padding: 20px 24px; }
   <div class="chart-card" id="load-card">
     <div class="chart-header">
       <div class="title-wrap">
-        <div class="section-title" style="margin:0">Training Load — Acute ÷ Chronic</div>
+        <div class="section-title" style="margin:0">Training load — acute ÷ chronic</div>
         <button type="button" class="info-btn" aria-label="About this section" aria-expanded="false" aria-controls="load-info">i</button>
         <div class="info-pop info-pop-wide" id="load-info"></div>
       </div>
@@ -555,12 +596,13 @@ main { padding: 20px 24px; }
     </div>
     <div class="load-tiles" id="load-tiles"></div>
     <div class="load-verdict" id="load-verdict"></div>
-    <!-- One solid line per model, by colour; the key names each. -->
+    <!-- Model lines are named at their right end; this row keys only the band, spike line and Garmin washes. -->
     <div class="shape-key load-key" id="load-key"></div>
     <div class="chart-box" id="ratio-box"><canvas id="ratio-chart"></canvas></div>
   </div>
 
   <div class="chart-card" id="loaddetail-card">
+    <div class="takeaway" id="tk-detail"></div>
     <div class="chart-header">
       <div class="load-tabs" role="tablist" aria-label="Load model">
         <button type="button" class="load-tab active" role="tab" aria-selected="true" data-model="ep">7-Day Acute EP</button>
@@ -587,8 +629,9 @@ main { padding: 20px 24px; }
   <!-- ROW 4: the weekly table, full width — it has eight columns and was scrolling
        sideways inside a half-width card. -->
   <div class="chart-card">
+    <div class="takeaway" id="tk-weeks"></div>
     <div class="chart-header">
-      <div class="section-title" style="margin:0">Recent 8 Weeks — Load Summary</div>
+      <div class="section-title" style="margin:0">Recent 8 weeks — load summary</div>
     </div>
     <div class="table-scroll">
       <div id="load-table-wrap"><div class="empty">No data loaded.</div></div>
@@ -598,8 +641,9 @@ main { padding: 20px 24px; }
   <!-- ROW 5: Distribution by Category | 專項訓練 Seasonality -->
   <div class="two-col">
     <div class="chart-card">
+    <div class="takeaway" id="tk-box"></div>
       <div class="chart-header">
-        <div class="section-title" style="margin:0">Distribution by Category</div>
+        <div class="section-title" style="margin:0">Distribution by category</div>
         <div class="range-pills" id="box-metric-pills">
           <div class="rpill active" data-metric="eph">EPH</div>
           <div class="rpill" data-metric="ep">EP</div>
@@ -609,10 +653,11 @@ main { padding: 20px 24px; }
     </div>
 
     <div class="chart-card">
+    <div class="takeaway" id="tk-season"></div>
       <div class="chart-header">
-        <div class="section-title" style="margin:0">專項訓練 Seasonality — EPH by season</div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <div id="focus-note" style="font-size:11px;color:var(--muted)"></div>
+        <div class="section-title" style="margin:0">專項訓練 seasonality — EPH by season</div>
+        <div style="display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap">
+          <div id="focus-note" style="font-size:1rem;color:var(--muted)"></div>
           <div class="range-pills" id="season-course-pills">
             <div class="rpill active" data-course="劍%">劍</div>
             <div class="rpill" data-course="劍中劍">劍中劍</div>
@@ -628,9 +673,10 @@ main { padding: 20px 24px; }
   <div class="two-col lr-pair">
   <!-- every >20 km 專項 session, newest first -->
   <div class="chart-card">
+    <div class="takeaway" id="tk-longrun"></div>
     <div class="chart-header">
-      <div class="section-title" style="margin:0">專項訓練 Long Runs — sessions over 20 km</div>
-      <div id="longrun-note" style="font-size:11px;color:var(--muted)"></div>
+      <div class="section-title" style="margin:0">專項訓練 long runs — sessions over 20 km</div>
+      <div id="longrun-note" style="font-size:1rem;color:var(--muted)"></div>
     </div>
     <div class="longrun-fill">
       <div class="table-scroll longrun-scroll">
@@ -643,8 +689,8 @@ main { padding: 20px 24px; }
        rendered PNG of the Notion route table, so it is labelled as such in the header. -->
   <div class="chart-card">
     <div class="chart-header">
-      <div class="section-title" style="margin:0">Course Heatmap — Slope % vs. EP</div>
-      <div style="font-size:11px;color:var(--muted)">
+      <div class="section-title" style="margin:0">Course heatmap — slope % vs. EP</div>
+      <div style="font-size:1rem;color:var(--muted)">
         Static reference · from the Notion route-plan table, not the Google Sheet activity log
       </div>
     </div>
@@ -661,15 +707,18 @@ main { padding: 20px 24px; }
   <!-- ══ RECOVERY TAB ══ -->
   <div id="tab-recovery" class="tab-panel">
 
+  <div class="page-head"><h1 id="rc-headline"></h1><div class="page-sub" id="rc-sub"></div></div>
+
   <!-- ROW 1: SLEEP→RECOVERY + SLEEP CONSISTENCY (side by side) -->
   <div class="two-col">
 
   <!-- SLEEP SCORE × DURATION SCATTER -->
   <div class="chart-card">
+    <div class="takeaway" id="tk-perf"></div>
     <div class="chart-header">
-      <div class="section-title" style="margin:0">Sleep Duration → Score — each dot = one night</div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-        <div id="perf-note" style="font-size:11px;color:var(--muted)"></div>
+      <div class="section-title" style="margin:0">Sleep duration → score — each dot is one night</div>
+      <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap">
+        <div id="perf-note" style="font-size:1rem;color:var(--muted)"></div>
         <div class="range-pills" id="perf-scope-pills">
           <div class="rpill active" data-days="30">30d</div>
           <div class="rpill" data-days="60">60d</div>
@@ -684,17 +733,18 @@ main { padding: 20px 24px; }
 
   <!-- SLEEP CONSISTENCY RASTER -->
   <div class="chart-card">
+    <div class="takeaway" id="tk-raster"></div>
     <div class="chart-header">
-      <div class="section-title" style="margin:0">Sleep Consistency — one bar = one night</div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="section-title" style="margin:0">Sleep consistency — each bar is one night</div>
+      <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap">
         <!-- same colours + order as the Sleep Duration → Score legend beside it -->
         <div class="shape-key">
-          <span><i style="color:#5f7d8c">●</i>Excellent</span>
-          <span><i style="color:#7f9d78">●</i>Good</span>
-          <span><i style="color:#bd9a4f">●</i>Fair</span>
-          <span><i style="color:#b3746e">●</i>Poor</span>
+          <span><i class="sq-sw" data-q="Excellent">■</i>Excellent</span>
+          <span><i class="sq-sw" data-q="Good">■</i>Good</span>
+          <span><i class="sq-sw" data-q="Fair">■</i>Fair</span>
+          <span><i class="sq-sw" data-q="Poor">▲</i>Poor</span>
         </div>
-        <div id="raster-note" style="font-size:11px;color:var(--muted)"></div>
+        <div id="raster-note" style="font-size:1rem;color:var(--muted)"></div>
         <div class="range-pills" id="raster-range-pills">
           <div class="rpill active" data-days="30">30d</div>
           <div class="rpill" data-days="60">60d</div>
@@ -714,19 +764,20 @@ main { padding: 20px 24px; }
        warning is the night they move apart — HRV down AND resting HR up, each against
        its own 30-day baseline. -->
   <div class="chart-card">
+    <div class="takeaway" id="tk-hrvrhr"></div>
     <div class="chart-header">
       <div class="title-wrap">
-        <div class="section-title" style="margin:0">心率變異度 vs. 安靜心率 — HRV vs Resting HR</div>
+        <div class="section-title" style="margin:0">心率變異度 vs. 安靜心率 — HRV vs resting HR</div>
         <button type="button" class="info-btn" aria-label="About this chart" aria-expanded="false" aria-controls="hrvrhr-info">i</button>
         <div class="info-pop" id="hrvrhr-info"></div>
       </div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap">
         <div class="shape-key">
           <!-- the ▼ / ▲ warning markers are named in the ⓘ panel and the tooltip; only the
                wash is keyed here, so the header stays on two lines in a half-width card -->
           <span><i class="wash-sw"></i>疲勞警訊 HRV ↓ + RHR ↑</span>
         </div>
-        <div id="hrvrhr-note" style="font-size:11px;color:var(--muted)"></div>
+        <div id="hrvrhr-note" style="font-size:1rem;color:var(--muted)"></div>
         <div class="range-pills" id="hrvrhr-scope-pills">
           <div class="rpill" data-weeks="4">4 wk</div>
           <div class="rpill active" data-weeks="8">8 wk</div>
@@ -737,10 +788,10 @@ main { padding: 20px 24px; }
     </div>
 
     <div class="bio-stat-grid" id="hrvrhr-stat-cards">
-      <div class="bio-stat"><div class="bs-icon">〰️</div><div class="bs-label">Overnight HRV</div><div class="bs-value" id="hrsv-hrv" style="color:var(--hrvrhr-hrv)">—</div><div class="bs-sub" id="hrss-hrv">ms</div></div>
-      <div class="bio-stat"><div class="bs-icon">❤️</div><div class="bs-label">Resting HR</div><div class="bs-value" id="hrsv-rhr" style="color:var(--hrvrhr-rhr)">—</div><div class="bs-sub" id="hrss-rhr">bpm</div></div>
-      <div class="bio-stat"><div class="bs-icon">🚦</div><div class="bs-label">今日訊號 Signal</div><div class="bs-value" id="hrsv-signal" style="font-size:18px">—</div><div class="bs-sub" id="hrss-signal">latest night</div></div>
-      <div class="bio-stat"><div class="bs-icon">⚠️</div><div class="bs-label">警訊夜數 Warnings</div><div class="bs-value" id="hrsv-count">—</div><div class="bs-sub" id="hrss-count">in scope</div></div>
+      <div class="bio-stat"><div class="bs-label">Overnight HRV</div><div class="bs-value" id="hrsv-hrv" style="color:var(--hrvrhr-hrv)">—</div><div class="bs-sub" id="hrss-hrv">ms</div></div>
+      <div class="bio-stat"><div class="bs-label">Resting HR</div><div class="bs-value" id="hrsv-rhr" style="color:var(--hrvrhr-rhr)">—</div><div class="bs-sub" id="hrss-rhr">bpm</div></div>
+      <div class="bio-stat"><div class="bs-label">今日訊號 Signal</div><div class="bs-value" id="hrsv-signal" style="font-size:1.25rem;font-family:var(--font-text)">—</div><div class="bs-sub" id="hrss-signal">latest night</div></div>
+      <div class="bio-stat"><div class="bs-label">警訊夜數 Warnings</div><div class="bs-value" id="hrsv-count">—</div><div class="bs-sub" id="hrss-count">in scope</div></div>
     </div>
 
     <div class="chart-box" id="hrvrhr-box"><canvas id="hrvrhr-chart"></canvas></div>
@@ -748,8 +799,9 @@ main { padding: 20px 24px; }
 
   <!-- BODY COMPOSITION (from Biometrics sheet tab) -->
   <div class="chart-card">
+    <div class="takeaway" id="tk-body"></div>
     <div class="chart-header">
-      <div class="section-title" style="margin:0">Body Composition</div>
+      <div class="section-title" style="margin:0">Body composition</div>
       <!-- view scope only: which measurements are plotted, and the window the note's
            change figures are taken over. The stat cards stay on the latest reading. -->
       <div class="range-pills" id="body-scope-pills">
@@ -770,14 +822,14 @@ main { padding: 20px 24px; }
 
     <!-- Latest value cards -->
     <div class="bio-stat-grid" id="body-stat-cards">
-      <div class="bio-stat"><div class="bs-icon">⚖️</div><div class="bs-label">Weight</div><div class="bs-value" id="bdv-weight" style="color:var(--weight)">—</div><div class="bs-sub" id="bds-weight">kg</div></div>
-      <div class="bio-stat"><div class="bs-icon">🔥</div><div class="bs-label">Body Fat</div><div class="bs-value" id="bdv-bodyFat" style="color:var(--rhr)">—</div><div class="bs-sub" id="bds-bodyFat">%</div></div>
-      <div class="bio-stat"><div class="bs-icon">💪</div><div class="bs-label">Muscle Mass</div><div class="bs-value" id="bdv-muscle" style="color:var(--trail)">—</div><div class="bs-sub" id="bds-muscle">kg</div></div>
-      <div class="bio-stat"><div class="bs-icon">📊</div><div class="bs-label">BMI</div><div class="bs-value" id="bdv-bmi" style="color:var(--road)">—</div><div class="bs-sub" id="bds-bmi">index</div></div>
+      <div class="bio-stat"><div class="bs-label">Weight</div><div class="bs-value" id="bdv-weight">—</div><div class="bs-sub" id="bds-weight">kg</div></div>
+      <div class="bio-stat"><div class="bs-label">Body Fat</div><div class="bs-value" id="bdv-bodyFat">—</div><div class="bs-sub" id="bds-bodyFat">%</div></div>
+      <div class="bio-stat"><div class="bs-label">Muscle Mass</div><div class="bs-value" id="bdv-muscle">—</div><div class="bs-sub" id="bds-muscle">kg</div></div>
+      <div class="bio-stat"><div class="bs-label">BMI</div><div class="bs-value" id="bdv-bmi">—</div><div class="bs-sub" id="bds-bmi">index</div></div>
     </div>
 
     <div class="chart-box" id="body-box"><canvas id="body-chart"></canvas></div>
-    <div id="body-note" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+    <div id="body-note" style="font-size:1rem;color:var(--muted);margin-top:8px"></div>
   </div>
 
   </div><!-- /two-col -->
@@ -790,14 +842,14 @@ main { padding: 20px 24px; }
   <!-- HRV STATUS -->
   <div class="chart-card">
     <div class="chart-header">
-      <div class="section-title" style="margin:0">HRV Status — Overnight HRV vs Baseline Range</div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="section-title" style="margin:0">HRV status — overnight HRV vs baseline range</div>
+      <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap">
         <div class="shape-key">
-          <span><i style="color:#7f9d78">●</i>Balanced</span>
-          <span><i style="color:#6f97a6">■</i>Unbalanced</span>
-          <span><i style="color:#b3746e">▲</i>Low</span>
+          <span><i style="color:var(--data)">●</i>Balanced</span>
+          <span><i style="color:var(--hi-text)">■</i>Unbalanced</span>
+          <span><i style="color:var(--hi-text)">▲</i>Low</span>
         </div>
-        <div id="hrv-note" style="font-size:11px;color:var(--muted)"></div>
+        <div id="hrv-note" style="font-size:1rem;color:var(--muted)"></div>
         <div class="range-pills" id="hrv-scope-pills">
           <div class="rpill" data-weeks="4">4 wk</div>
           <div class="rpill active" data-weeks="8">8 wk</div>
@@ -809,10 +861,10 @@ main { padding: 20px 24px; }
 
     <!-- Latest value cards -->
     <div class="bio-stat-grid" id="hrv-stat-cards">
-      <div class="bio-stat"><div class="bs-icon">〰️</div><div class="bs-label">Overnight HRV</div><div class="bs-value" id="hsv-hrv" style="color:var(--hrv)">—</div><div class="bs-sub" id="hss-hrv">ms</div></div>
-      <div class="bio-stat"><div class="bs-icon">📈</div><div class="bs-label">7d Average</div><div class="bs-value" id="hsv-avg" style="color:var(--sleep)">—</div><div class="bs-sub" id="hss-avg">ms</div></div>
-      <div class="bio-stat"><div class="bs-icon">🎯</div><div class="bs-label">Baseline Range</div><div class="bs-value" id="hsv-base" style="color:var(--trail)">—</div><div class="bs-sub" id="hss-base">ms</div></div>
-      <div class="bio-stat"><div class="bs-icon">⚖️</div><div class="bs-label">HRV Status</div><div class="bs-value" id="hsv-status" style="font-size:18px">—</div><div class="bs-sub" id="hss-status">latest</div></div>
+      <div class="bio-stat"><div class="bs-label">Overnight HRV</div><div class="bs-value" id="hsv-hrv">—</div><div class="bs-sub" id="hss-hrv">ms</div></div>
+      <div class="bio-stat"><div class="bs-label">7d Average</div><div class="bs-value" id="hsv-avg">—</div><div class="bs-sub" id="hss-avg">ms</div></div>
+      <div class="bio-stat"><div class="bs-label">Baseline Range</div><div class="bs-value" id="hsv-base">—</div><div class="bs-sub" id="hss-base">ms</div></div>
+      <div class="bio-stat"><div class="bs-label">HRV Status</div><div class="bs-value" id="hsv-status" style="font-size:1.25rem;font-family:var(--font-text)">—</div><div class="bs-sub" id="hss-status">latest</div></div>
     </div>
 
     <div class="chart-box" id="bio-box"><canvas id="bio-chart"></canvas></div>
@@ -821,14 +873,14 @@ main { padding: 20px 24px; }
   <!-- RECOVERY VITALS -->
   <div class="chart-card">
     <div class="chart-header">
-      <div class="section-title" style="margin:0" id="vitals-title">Recovery Vitals — Nightly vs Personal 30-day Baseline</div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="section-title" style="margin:0" id="vitals-title">Recovery vitals — nightly vs personal 30-day baseline</div>
+      <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap">
         <div class="shape-key" id="vitals-shape-key">
-          <span><i style="color:#7f9d78">●</i>Above</span>
-          <span><i style="color:#6f97a6">■</i>Within baseline</span>
-          <span><i style="color:#b3746e">▲</i>Off baseline</span>
+          <span><i style="color:var(--series-5)">●</i>Above</span>
+          <span><i style="color:var(--data)">■</i>Within baseline</span>
+          <span><i style="color:var(--hi-text)">▲</i>Off baseline</span>
         </div>
-        <div id="vitals-note" style="font-size:11px;color:var(--muted)"></div>
+        <div id="vitals-note" style="font-size:1rem;color:var(--muted)"></div>
         <div class="range-pills" id="vitals-scope-pills">
           <div class="rpill" data-weeks="4">4 wk</div>
           <div class="rpill active" data-weeks="8">8 wk</div>
@@ -847,13 +899,13 @@ main { padding: 20px 24px; }
 
 
     <div class="bio-stat-grid" id="vitals-stat-cards">
-      <div class="bio-stat"><div class="bs-icon">❤️</div><div class="bs-label">Resting HR</div>
-        <div class="bs-value" id="vsv-rhr" style="color:var(--rhr)">—</div><div class="bs-sub" id="vss-rhr">bpm</div></div>
-      <div class="bio-stat"><div class="bs-icon">🫁</div><div class="bs-label">Avg SpO₂</div>
-        <div class="bs-value" id="vsv-spo2" style="color:var(--spo2)">—</div><div class="bs-sub" id="vss-spo2">%</div></div>
-      <div class="bio-stat"><div class="bs-icon">🌬️</div><div class="bs-label">Avg Respiration</div>
-        <div class="bs-value" id="vsv-resp" style="color:var(--resp)">—</div><div class="bs-sub" id="vss-resp">brpm</div></div>
-      <div class="bio-stat"><div class="bs-icon">🔎</div><div class="bs-label">Watch Days</div>
+      <div class="bio-stat"><div class="bs-label">Resting HR</div>
+        <div class="bs-value" id="vsv-rhr">—</div><div class="bs-sub" id="vss-rhr">bpm</div></div>
+      <div class="bio-stat"><div class="bs-label">Avg SpO₂</div>
+        <div class="bs-value" id="vsv-spo2">—</div><div class="bs-sub" id="vss-spo2">%</div></div>
+      <div class="bio-stat"><div class="bs-label">Avg Respiration</div>
+        <div class="bs-value" id="vsv-resp">—</div><div class="bs-sub" id="vss-resp">brpm</div></div>
+      <div class="bio-stat"><div class="bs-label">Watch Days</div>
         <div class="bs-value" id="vsv-watch">—</div><div class="bs-sub" id="vss-watch">≥2 vitals off baseline</div></div>
     </div>
 
@@ -897,14 +949,67 @@ const TH = () => {
            tipBg:v('--tip-bg'), tipTitle:v('--tip-title'), vo2:v('--vo2'),
            recovery:v('--shade-recovery'), strained:v('--shade-strained'),
            fatigue:v('--shade-fatigue'), hrvLine:v('--hrvrhr-hrv'), rhrLine:v('--hrvrhr-rhr'),
-           loadEp:v('--load-ep'), loadGarmin:v('--load-garmin'), loadRq:v('--load-rq') };
+           loadEp:v('--load-ep'), loadGarmin:v('--load-garmin'), loadRq:v('--load-rq'),
+           // VDA roles
+           data:v('--data'), ctx1:v('--ctx-1'), ctx2:v('--ctx-2'), series5:v('--series-5'),
+           dataLight:v('--data-light'), hiFill:v('--hi-fill'), hiText:v('--hi-text'),
+           faint:v('--text-faint'), panel:v('--surface-panel'), onData:v('--on-data'),
+           road:v('--road'), trail:v('--trail'),
+           sq:{ Excellent:v('--sq-excellent'), Good:v('--sq-good'), Fair:v('--sq-fair'), Poor:v('--sq-poor') },
+           cat:[1,2,3,4,5].map(i => v('--cat-' + i)) };
 };
+// VDA type roles, in px for Chart.js (1rem = 16). Ticks, axis titles, legends and data
+// labels are 1rem; on phones and in dense axes they drop ONE role, to the 0.8rem floor —
+// never to an in-between size.
+const FONT_TEXT = '"Segoe UI", Inter, "Noto Sans TC", "Noto Sans CJK TC", system-ui, sans-serif';
+const FONT_MONO = '"Roboto Mono", "Noto Sans Mono CJK TC", "DejaVu Sans Mono", monospace';
+const FS_LABEL = 16, FS_FLOOR = 12.8;
+const chartFs = () => (window.innerWidth <= 600 ? FS_FLOOR : FS_LABEL);
+// Orange text is never #FC7D0B on a light surface: a mark's colour → its text-safe colour.
+const textSafe = c => (c && String(c).toUpperCase() === TH().hiFill.toUpperCase() ? TH().hiText : c);
 const rgba = (hex, a) => {
   const h = String(hex).trim().replace('#','');
   const f = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
   const n = parseInt(f, 16);
   return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
 };
+
+// Every colour table in the page (zones, statuses, categories, years) is filled from the
+// tokens here, so a theme flip re-colours them all. Called before each full render.
+function refreshPalette() {
+  const t = TH();
+  LOAD_IN = t.data; LOAD_ORANGE = t.hiFill; LOAD_RED = t.hiText; LOAD_REF = t.ctx2;
+  VD_ABOVE = t.series5; VD_WITHIN = t.data; VD_OFF = t.hiText; VD_NONE = t.ctx2;
+  VITAL_STATUS.above.color = VD_ABOVE; VITAL_STATUS.within.color = VD_WITHIN;
+  VITAL_STATUS.off.color = VD_OFF;     VITAL_STATUS.none.color = VD_NONE;
+  // HRV Status: ● in range is the reading colour; ■ ▲ out of it take the attention role.
+  const hrvC = { BALANCED: t.data, UNBALANCED: t.hiFill, LOW: t.hiText, POOR: t.hiText };
+  HRV_STATUS.forEach(c => { c.color = hrvC[c.key]; });
+  HRV_STATUS_NONE.color = t.ctx2;
+  VITALS.rhr.color = t.ctx1; VITALS.spo2.color = t.data; VITALS.resp.color = t.ctx2;
+  const rhrC = { severe: t.hiText, rebound: t.hiText, moderate: t.hiText, mild: t.hiFill, normal: t.data, none: t.ctx2 };
+  Object.values(RHR_LEVELS).forEach(L => { L.color = rhrC[L.key] || t.ctx2; });
+  FATIGUE_SIGNAL.warn.color = t.hiText; FATIGUE_SIGNAL.hrv.color = t.text; FATIGUE_SIGNAL.rhr.color = t.text;
+  FATIGUE_SIGNAL.clear.color = t.data;
+  FOCUS_CATS.forEach((c, i) => { c.color = t.cat[i] || t.ctx2; });
+  SLEEP_QUALITY.forEach(q => { q.color = t.sq[q.key]; });
+  SLEEP_QUALITY_NONE.color = t.ctx2;
+  // Body metrics: the first picked is the reading (blue); a second is context (grey, dashed).
+  Object.values(BODY_METRICS).forEach(m => { m.color = t.data; });
+  if (window.Chart) {
+    Chart.defaults.font.family = FONT_TEXT;
+    Chart.defaults.font.size = chartFs();
+    Chart.defaults.color = t.muted;
+  }
+}
+// The latest year is the reading (blue); the year before is strong context, older years
+// light context. Colour follows recency, so a new year needs no edit.
+function yearColor(y) {
+  const t = TH();
+  const latest = _sessions && _sessions.length ? Math.max(..._sessions.map(s => s.year)) : new Date().getFullYear();
+  const d = latest - Number(y);
+  return d <= 0 ? t.data : d === 1 ? t.ctx1 : t.ctx2;
+}
 
 const THEME_KEY = 'trailhead-theme';
 const systemTheme = () => (window.matchMedia
@@ -914,7 +1019,7 @@ function applyTheme(mode, persist) {
   const m = (mode === 'dark' || mode === 'light') ? mode : systemTheme();
   document.documentElement.setAttribute('data-theme', m);
   if (persist) { try { localStorage.setItem(THEME_KEY, m); } catch (e) {} }
-  Chart.defaults.color = TH().muted;
+  refreshPalette();
   const mt = document.getElementById('meta-theme-color');
   if (mt) mt.setAttribute('content', TH().bg);
   const btn = document.getElementById('theme-btn');
@@ -1025,9 +1130,130 @@ function mountExportButtons() {
 // ── CHART.JS GLOBAL DEFAULTS ──────────────────────────────────────────────────
 // Match chart text to the page's system font (Chart.js defaults to Helvetica/Arial)
 if (window.Chart) {
-  Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif";
-  Chart.defaults.font.size = 11;
+  Chart.defaults.font.family = FONT_TEXT;
+  Chart.defaults.font.size = chartFs();
   Chart.defaults.color = TH().muted;
+}
+
+// ── VDA CHART GRAMMAR ─────────────────────────────────────────────────────────
+// One place enforces the chart rules on EVERY chart, whatever its renderer set:
+//   x axes   no gridlines, a baseline in border.grid, no tick marks
+//   y axes   horizontal gridlines in border.grid behind the data, no spine, no tick marks
+//   type     ticks / titles / legends at 1rem (0.8rem on phones or `vdaDense` charts);
+//            value ticks in mono, category ticks in the text font (`ticks.vdaText`)
+//   tooltip  panel fill, text-primary body, mono numbers
+// It edits the chart's own options before the first layout, so per-chart settings that
+// are about meaning (min/max, callbacks, stacking) are left alone.
+const _vdaGrammar = {
+  id: 'vdaGrammar',
+  beforeInit(chart) {
+    const o = chart.config.options, t = TH();
+    const fs = o.vdaDense ? FS_FLOOR : chartFs();
+    const font = (f, extra) => (typeof f === 'function' ? f : Object.assign({}, f || {}, { size: fs }, extra || {}));
+    Object.entries(o.scales || {}).forEach(([id, sc]) => {
+      if (!sc) return;
+      const axis = sc.axis || id.charAt(0);
+      const catAxis = o.indexAxis === 'y' ? 'y' : 'x';   // the axis that carries categories / time
+      sc.ticks = sc.ticks || {};
+      const isValue = (sc.type === 'linear' || sc.type === 'logarithmic' || (!sc.type && axis !== catAxis)) && !sc.ticks.vdaText;
+      sc.ticks.font = font(sc.ticks.font, isValue ? { family: FONT_MONO } : { family: FONT_TEXT });
+      if (sc.ticks.color == null || sc.ticks.color === t.muted) sc.ticks.color = t.muted;
+      if (sc.ticks.padding == null) sc.ticks.padding = 8;
+      if (sc.title) { sc.title.font = font(sc.title.font, { family: FONT_TEXT }); sc.title.color = t.muted; }
+      sc.grid = Object.assign({}, sc.grid);
+      if (axis === catAxis) {
+        sc.grid.display = false;
+        sc.border = Object.assign({}, sc.border, { display: true, color: t.grid });
+      } else {
+        sc.grid.drawTicks = false;
+        if (sc.grid.color == null) sc.grid.color = t.grid;
+        sc.border = Object.assign({}, sc.border, { display: false });
+      }
+    });
+    const pl = o.plugins || (o.plugins = {});
+    if (pl.legend && pl.legend.labels) {
+      pl.legend.labels.font = font(pl.legend.labels.font, { family: FONT_TEXT });
+      pl.legend.labels.color = t.muted;
+      pl.legend.labels.boxWidth = pl.legend.labels.boxHeight = 8;
+    }
+    const tip = pl.tooltip || (pl.tooltip = {});
+    Object.assign(tip, { backgroundColor: t.tipBg, borderColor: t.border, borderWidth: 1, cornerRadius: 4,
+      titleColor: t.text, bodyColor: t.text, footerColor: t.muted, padding: 8,
+      titleFont: { family: FONT_TEXT, weight: '600', size: fs },
+      bodyFont: { family: FONT_MONO, size: fs }, footerFont: { family: FONT_TEXT, size: fs } });
+  },
+};
+
+// Direct labels: a dataset with `endLabel` is named at its last point, in the gutter to
+// the right of the plot (past any right-hand axis): name in the text font, value in mono,
+// both in the line's colour. Labels are nudged apart so they never overlap. Phones keep
+// the name only; the tooltip has the value. Replaces a legend wherever it is used.
+const _endLabels = {
+  id: 'endLabels',
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea: a } = chart, fs = chartFs(), gap = fs + 4, items = [];
+    chart.data.datasets.forEach((ds, di) => {
+      if (!ds.endLabel || !chart.isDatasetVisible(di)) return;
+      const meta = chart.getDatasetMeta(di);
+      for (let k = meta.data.length - 1; k >= 0; k--) {
+        const v = ds.data[k], val = v && typeof v === 'object' ? v.y : v;
+        if (val != null && meta.data[k] && !isNaN(meta.data[k].y)) { items.push({ y: meta.data[k].y, ds, val }); break; }
+      }
+    });
+    if (!items.length) return;
+    items.sort((p, q) => p.y - q.y);
+    for (let k = 1; k < items.length; k++) if (items[k].y - items[k - 1].y < gap) items[k].y = items[k - 1].y + gap;
+    const x0 = Math.max(a.right, ...Object.values(chart.scales).filter(sc => sc.position === 'right' && sc.options.display !== false).map(sc => sc.right)) + 8;
+    ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    items.forEach(it => {
+      const name = it.ds.endLabel, value = it.ds.endValue && window.innerWidth > 600 ? it.ds.endValue(it.val) : '';
+      ctx.fillStyle = textSafe(it.ds.labelColor || it.ds.borderColor);
+      ctx.font = `500 ${fs}px ${FONT_TEXT}`; ctx.fillText(name, x0, it.y);
+      if (value) { const w = ctx.measureText(name + ' ').width; ctx.font = `500 ${fs}px ${FONT_MONO}`; ctx.fillText(value, x0 + w, it.y); }
+    });
+    ctx.restore();
+  },
+};
+// Data labels on stacked bars: each bar's total above it in mono, the peak in orange.
+const _barTotals = {
+  id: 'barTotals',
+  afterDatasetsDraw(chart) {
+    const o = chart.config.options.plugins.barTotals;
+    if (!o || window.innerWidth <= 600) return;
+    const { ctx } = chart, n = chart.data.datasets.length, top = chart.getDatasetMeta(n - 1);
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.font = `500 ${FS_FLOOR}px ${FONT_MONO}`;
+    top.data.forEach((bar, m) => {
+      if (!o.tot[m]) return;
+      ctx.fillStyle = m === o.peak ? TH().hiText : TH().muted;
+      ctx.fillText(Math.round(o.tot[m]).toLocaleString('en-US'), bar.x, Math.min(bar.y, bar.base) - 4);
+    });
+    ctx.restore();
+  },
+};
+if (window.Chart) Chart.register(_vdaGrammar, _endLabels);
+
+// Card and page takeaways: the conclusion as a sentence. Empty hides it (CSS), and the
+// topic title then leads the card again.
+function setTakeaway(id, text) { const el = document.getElementById(id); if (el) el.textContent = text || ''; }
+const pctTxt = v => `${Math.abs(Math.round(v))}%`;
+// What the page headlines are built from; each renderer fills its part.
+const _headline = { load: null, yoy: null, hrv: null };
+function renderHeadlines() {
+  const L = _headline.load, Y = _headline.yoy, H = _headline.hrv;
+  const tr = [];
+  if (L) tr.push(L.n === 1 ? `Load is ${L.inRange ? 'in' : 'out of'} range`
+          : L.inRange === L.n ? `Load is in range on all ${L.n} models`
+          : `Load is in range on ${L.inRange} of ${L.n} models`);
+  if (Y) tr.push(`${Y.year} EP is ${pctTxt(Y.pct)} ${Y.pct >= 0 ? 'ahead of' : 'behind'} ${Y.year - 1} at this date`);
+  setTakeaway('tr-headline', tr.length ? tr.join('; ') : '');
+  setTakeaway('tr-sub', _sessions.length ? `${_sessions.length.toLocaleString('en-US')} sessions · data through ${
+    _sessions[_sessions.length - 1].date.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' })}` : '');
+  const rc = [];
+  if (H && H.hrvPct != null) rc.push(`HRV is ${pctTxt(H.hrvPct)} ${H.hrvPct < 0 ? 'below' : 'above'} its 30-day median`);
+  if (H) rc.push(`${H.warn} fatigue-warning night${H.warn === 1 ? '' : 's'} in ${H.weeks} weeks`);
+  setTakeaway('rc-headline', rc.join('; '));
+  setTakeaway('rc-sub', H && H.last ? `Latest night ${H.last} · nightly HRV and resting HR against their own 30-day baselines` : '');
 }
 
 // ── CONFIG ────────────────────────────────────────────────────────────────────
@@ -1166,8 +1392,8 @@ async function fetchRange(range, sheetId = cfg.sheetId) {
 }
 
 async function loadData() {
-  if (!cfg.sheetId || !cfg.apiKey) { setStatus('#bb7d77', 'Config missing — open ⚙'); return; }
-  setStatus('#c4a86f', 'Loading…');
+  if (!cfg.sheetId || !cfg.apiKey) { setStatus(TH().hiText, 'Config missing — open ⚙'); return; }
+  setStatus(TH().ctx2, 'Loading…');
   try {
     const [actRows, sleepRows, bioRows, tlRows, metaRows, rqRows] = await Promise.all([
       fetchRange(cfg.actRange),
@@ -1185,9 +1411,9 @@ async function loadData() {
     processSessions(actRows, sleepMap);
     renderBodyComp();
     renderLastSync(parseLastSync(metaRows));
-    setStatus('#93a77f', `Loaded ${actRows.length - 1} activities · ${Object.keys(sleepMap).length} sleep · ${_bodyComp.length} body records`);
+    setStatus(TH().data, `Loaded ${actRows.length - 1} activities · ${Object.keys(sleepMap).length} sleep · ${_bodyComp.length} body records`);
   } catch (e) {
-    setStatus('#bb7d77', 'Error: ' + e.message);
+    setStatus(TH().hiText, 'Error: ' + e.message);
   }
 }
 
@@ -1449,7 +1675,6 @@ function isoWeek(d) {
 let _sessions = [], _sleepMap = {};
 let _activeYearMonthly = null, _activeCumulMetric = 'ep';
 const MONTHS =['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const YEAR_COLORS = { '2024':'#5f7d8c','2025':'#8a9a5b','2026':'#a5602a' };
 
 function renderAll(sessions, sleepMap) {
   _sessions = sessions; _sleepMap = sleepMap;
@@ -1466,17 +1691,18 @@ function renderAll(sessions, sleepMap) {
   renderVitals(sleepMap);
   renderSleepRaster(sleepMap);
   renderSleepPerf(sleepMap);
+  renderHeadlines();
 }
 
 // ── 專項訓練 SEASONALITY — EPH BY SEASON ───────────────────────────────────────
 // Category resolver shared by the Distribution box plot and the Long Runs table.
 // Precedence: most-specific name first, then ultra, then long.
 const FOCUS_CATS = [
-  { key:'劍中劍', color:'#a5602a', test: s => (s.name||'').includes('劍中劍') },
-  { key:'劍%',    color:'#bd9a4f', test: s => (s.name||'').includes('劍') },
-  { key:'三進', color:'#8a9a5b', test: s => (s.name||'').includes('三進') },
-  { key:'≥50 km', color:'#8a8378', test: s => s.dist >= 50 },
-  { key:'>20 km', color:'#5f7d8c', test: s => s.dist > 20 },
+  { key:'劍中劍', color:'', test: s => (s.name||'').includes('劍中劍') },
+  { key:'劍%',    color:'', test: s => (s.name||'').includes('劍') },
+  { key:'三進', color:'', test: s => (s.name||'').includes('三進') },
+  { key:'≥50 km', color:'', test: s => s.dist >= 50 },
+  { key:'>20 km', color:'', test: s => s.dist > 20 },
 ];
 const focusCatOf = s => FOCUS_CATS.find(c => c.test(s));
 
@@ -1575,9 +1801,14 @@ function renderFocusChart(sessions) {
 
   const phone = isPhone();
   const years = [...new Set(pts.map(p => p.year))].sort();
+  const bySeason = SEASONS.map((se, i) => { const v = pts.filter(p => p.season === i).map(p => p.eph);
+    return { se, n: v.length, med: v.length ? quartiles(v).median : null }; }).filter(x => x.n);
+  const fast = bySeason.slice().sort((a, b) => b.med - a.med)[0];
+  setTakeaway('tk-season', fast && bySeason.length > 1
+    ? `${SEASON_COURSES[course].label || course} runs are fastest in ${fast.se.name}, median ${fast.med.toFixed(1)} EPH` : '');
   const w = Math.min(0.26, (SEASON_BAND * 2 - 0.1) / Math.max(1, years.length));
   const datasets = years.map((yr, j) => {
-    const color  = YEAR_COLORS[yr] || TH().muted;
+    const color  = yearColor(yr);
     const offset = (j - (years.length - 1) / 2) * w;
     return {
       label: String(yr), _year: yr, _color: color, _offset: offset, _width: w,
@@ -1616,7 +1847,7 @@ function renderFocusChart(sessions) {
     x: { ...darkScale(), type: 'linear', min: -0.5, max: SEASONS.length - 0.5,
       grid: { display: false },
       afterBuildTicks: (axis) => { axis.ticks = SEASONS.map((_, i) => ({ value: i })); },
-      ticks: { color: TH().muted, font: { size: phone ? 10 : 11 }, autoSkip: false, maxRotation: 0,
+      ticks: { vdaText: true, color: TH().muted, autoSkip: false, maxRotation: 0,
                padding: 16, callback: (v) => SEASONS[v] ? [SEASONS[v].name, SEASONS[v].months] : '' } },
     y: { ...darkScale(), title: { display: !phone, text: 'EPH', color: TH().muted, font: { size: 11 } } },
   };
@@ -1697,6 +1928,9 @@ function renderBoxChart(sessions) {
 
   const phone = isPhone();
   const allVals = cats.flatMap(c => c.vals);
+  const best = cats.slice().sort((a, b) => b.stats.median - a.stats.median)[0];
+  setTakeaway('tk-box', best && cats.length > 1
+    ? `${best.key} has the highest median ${_boxMetric === 'ep' ? 'EP' : 'EPH'}, at ${best.stats.median.toFixed(1)}` : '');
   const yMin = _boxMetric === 'ep' ? 0 : Math.max(0, Math.floor(Math.min(...allVals) - 1));
   const yMax = Math.ceil(Math.max(...allVals) + 1);
 
@@ -1705,8 +1939,6 @@ function renderBoxChart(sessions) {
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor:TH().tipBg, borderColor:TH().border, borderWidth:1,
-        titleColor:TH().text, bodyColor:TH().muted,
         callbacks: {
           title: (it) => cats[it[0].dataIndex].key,
           label: () => '',
@@ -1722,10 +1954,10 @@ function renderBoxChart(sessions) {
     },
     scales: {
       x: { type:'category', labels: cats.map(c => c.key), offset:true,
-           grid:{ display:false }, ticks:{ color:TH().muted, font:{ size: phone?10:11 } } },
-      y: { min:yMin, max:yMax, grid:{ color:TH().grid },
-           ticks:{ color:TH().muted, font:{ size: phone?10:11 } },
-           title:{ display:true, text: _boxMetric === 'ep' ? 'EP' : 'EPH', color:TH().muted, font:{ size:10 } } },
+           grid:{ display:false }, ticks:{ vdaText: true, color:TH().muted } },
+      y: { type:'linear', min:yMin, max:yMax, grid:{ color:TH().grid },
+           ticks:{ color:TH().muted },
+           title:{ display:true, text: _boxMetric === 'ep' ? 'EP' : 'EPH', color:TH().muted } },
     },
   };
   // Invisible scatter carries the category x-positions so tooltips + axes work
@@ -1762,7 +1994,7 @@ function renderSummaryCards(sessions) {
   const years = Object.keys(byYear).sort();
   const grid  = document.getElementById('summary-cards');
   grid.innerHTML = '';
-  grid.style.gridTemplateColumns = `repeat(${Math.min(years.length + 1, 4)}, 1fr)`;
+  grid.style.setProperty('--cols', Math.min(years.length + 1, 4));   // media queries still win
   years.forEach(y => {
     const d = byYear[y];
     const roadPct  = d.ep > 0 ? d.road  / d.ep * 100 : 0;
@@ -1773,11 +2005,11 @@ function renderSummaryCards(sessions) {
       const g = ((d.ep - prevY.ep) / prevY.ep * 100).toFixed(0);
       growthTag = `<span class="tag ${g>=0?'up':'down'}">${g>=0?'+':''}${g}% YoY EP</span>`;
     }
-    const c = YEAR_COLORS[y] || '#aaa';
+    const c = yearColor(y);
     const card = document.createElement('div');
     card.className = 's-card';
     card.innerHTML = `
-      <div class="label" style="color:${c}">${y} Total EP</div>
+      <div class="label">${y} total EP</div>
       <div class="value" style="color:${c}">${d.ep.toFixed(1)}</div>
       <div class="sub">${d.dist.toFixed(0)} km · ${(d.elev/1000).toFixed(1)}k m↑ · ${d.sessions} sessions</div>
       <div class="bar-bg"><div class="bar-fill">
@@ -1813,7 +2045,7 @@ function buildMonthlyYearPills(sessions) {
   wrap.innerHTML = '';
   years.forEach(y => {
     const p = document.createElement('div');
-    p.className = `pill ${y===_activeYearMonthly?`active-${y}`:''}`;
+    p.className = `pill ${y===_activeYearMonthly?'active':''}`;
     p.textContent = y;
     p.onclick = () => { _activeYearMonthly = y; buildMonthlyYearPills(sessions); renderMonthlyChart(sessions, y); };
     wrap.appendChild(p);
@@ -1825,15 +2057,28 @@ function renderMonthlyChart(sessions, year) {
   sessions.filter(s => s.year === year).forEach(s => {
     if (s.type === 'trail') trailEP[s.month] += s.ep; else roadEP[s.month] += s.ep;
   });
+  // The one orange in view: the month with the most trail EP, outlined, its total in orange.
+  const peakM = trailEP.some(v => v > 0) ? trailEP.indexOf(Math.max(...trailEP)) : -1;
+  const tot = roadEP.map((r, m) => r + trailEP[m]);
+  const totYr = tot.reduce((a, b) => a + b, 0), trYr = trailEP.reduce((a, b) => a + b, 0);
+  setTakeaway('tk-monthly', totYr > 0
+    ? `Trail was ${Math.round(trYr / totYr * 100)}% of ${year} EP` + (peakM >= 0 ? `, peaking in ${MONTHS[peakM]}` : '') : '');
   const ctx = document.getElementById('monthly-chart').getContext('2d');
   if (_monthlyChart) _monthlyChart.destroy();
   _monthlyChart = new Chart(ctx, {
     type: 'bar',
     data: { labels: MONTHS, datasets: [
-      { label:'Road EP',  data:roadEP,  backgroundColor:'rgba(95,125,140,0.92)', borderRadius:3, stack:'ep' },
-      { label:'Trail EP', data:trailEP, backgroundColor:'rgba(138,154,91,0.92)', borderRadius:3, stack:'ep' },
+      // Trail is the reading (blue, on top); road is context (grey). A page-coloured
+      // seam separates the two segments, since grey and blue are close in lightness.
+      { label:'Road EP',  data:roadEP,  backgroundColor:TH().road,  borderColor:TH().card,
+        borderWidth:{ top: 2 }, borderSkipped:'bottom', stack:'ep' },
+      { label:'Trail EP', data:trailEP, backgroundColor:TH().trail,
+        borderColor: trailEP.map((_, m) => m === peakM ? TH().hiFill : TH().card),
+        borderWidth: trailEP.map((_, m) => m === peakM ? 2.5 : 0), borderSkipped:false, stack:'ep' },
     ]},
-    options: chartOpts({ stacked:true, yLabel:'EP', yStep:50 })
+    options: (() => { const o = chartOpts({ stacked:true, yLabel:'EP' }); o.scales.y.grace = '8%';
+      o.scales.x.ticks.autoSkip = false; o.plugins.barTotals = { tot, peak: peakM }; return o; })(),
+    plugins: [_barTotals],
   });
 }
 
@@ -1896,10 +2141,9 @@ const ACWR_SPIKE = 1.5;
 // (chronic line, band fill) stays grey so nothing competes with the reading. Orange and red
 // are the dashboard's existing orange and red (HRV Unbalanced and Low), so they mean
 // "drifting" and "alarm" here too.
-const LOAD_IN     = '#7f9d78';   // in band — sage green
-const LOAD_ORANGE = '#c08552';   // under 0.8x or over 1.2x
-const LOAD_RED    = '#ab5a52';   // over 1.5x
-const LOAD_REF    = '#9d9488';   // chronic reference line, not-scored dots — warm grey
+// Filled from the tokens by refreshPalette(): in range = the reading's blue, out of range
+// = the attention orange (fill), past 1.5× = orange's text-safe shade, reference = grey.
+let LOAD_IN, LOAD_ORANGE, LOAD_RED, LOAD_REF;
 const LOAD_DOT_R  = 3;           // one radius for every dot, every zone, both charts
 // …per view. At 1 year a chart carries 300+ days in ~570 px, under 2 px a day, and r 3
 // dots fuse into a solid band that hides the line. Every dot in that view shares one
@@ -1952,13 +2196,13 @@ function computeAcuteChronic(sessions, load = s => s.ep) {
 function loadZones(lo, hi, over, top = hi) {
   const wide = top > hi;
   return [
-    { key: 'red',   test: r => r > over, color: LOAD_RED,
+    { key: 'red',   test: r => r > over, get color() { return LOAD_RED; },    shape: 'triangle', rot: 0,
       label: `Over ${over}×`,     tip: `⚠ over ${over}× chronic — above the band` },
-    { key: 'above', test: r => r > hi,   color: LOAD_ORANGE,
+    { key: 'above', test: r => r > hi,   get color() { return LOAD_ORANGE; }, shape: 'triangle', rot: 0,
       label: `Over ${hi}×`,       tip: `↑ ${hi}–${over}× — ${wide ? 'upper part of' : 'above'} the band` },
-    { key: 'in',    test: r => r >= lo,  color: LOAD_IN,
+    { key: 'in',    test: r => r >= lo,  get color() { return LOAD_IN; },     shape: 'circle',   rot: 0,
       label: 'In range',          tip: `✓ in range (${lo}–${hi}×)${wide ? '' : ' — inside the band'}` },
-    { key: 'below', test: () => true,    color: LOAD_ORANGE,
+    { key: 'below', test: () => true,    get color() { return LOAD_ORANGE; }, shape: 'triangle', rot: 180,
       label: `Under ${lo}×`,      tip: `↓ under ${lo}× — below the band` },
   ];
 }
@@ -1988,6 +2232,11 @@ function renderRollingChart(sessions) {
   // A day with no chronic yet can't be scored: a grey dot.
   const zones     = series.map(d => acwrZone(d.ratio));
   const dotColors = zones.map(z => z ? z.color : LOAD_REF);
+  // ● in range · ▲ over · ▼ under — the shape carries the zone without colour.
+  const dotShapes = zones.map(z => z ? z.shape : 'circle');
+  const dotRots   = zones.map(z => z ? z.rot : 0);
+  const dotEdges  = zones.map(z => z && z.key !== 'in' ? LOAD_RED : (z ? z.color : LOAD_REF));
+  detailTakeaway(zones);
 
   // Garmin's Recovery/Strained stretches, joined onto the EP grid BY DATE KEY — this
   // series starts in 2024 and the TrainingLoad tab in 2026, so index alignment would be
@@ -2014,9 +2263,10 @@ function renderRollingChart(sessions) {
     { label: `Chronic Band (${ACWR_LO}–${ACWR_HI}×)`, data: lower, borderColor: 'transparent',
       backgroundColor: TH().band, pointRadius: 0, pointHoverRadius: 0,   // light warm grey
       fill: '-1', tension: 0.35, order: 4, spanGaps: false },            // fills up to `upper`
-    { label: 'Acute EP', data: acute, borderColor: LOAD_IN, borderWidth: 2,
+    { label: 'Acute EP', data: acute, borderColor: rgba(LOAD_IN, 0.55), borderWidth: 1.5,
       pointRadius: loadDotR(_loadDays), pointHoverRadius: LOAD_DOT_R + 2,
-      pointBackgroundColor: dotColors, pointBorderColor: dotColors,
+      pointBackgroundColor: dotColors, pointBorderColor: dotEdges, pointBorderWidth: 1,
+      pointStyle: dotShapes, pointRotation: dotRots,
       fill: false, tension: 0.25, order: 1 },
     spikeLine(spike, ACWR_SPIKE, 0.35),
   ];
@@ -2061,6 +2311,16 @@ function renderRollingChart(sessions) {
   });
   _rollingChart.$loadKeys = keys;
   alignLoadCharts();
+}
+
+// Card takeaway for the model chart on show: how many days in view sat outside the band.
+function detailTakeaway(zones) {
+  const m = LOAD_MODELS.find(x => x.id === _loadTab), scored = zones.filter(Boolean);
+  if (!m || !scored.length) { setTakeaway('tk-detail', ''); return; }
+  const out = scored.filter(z => z.key !== 'in').length, red = scored.filter(z => z.key === 'red').length;
+  setTakeaway('tk-detail', out
+    ? `${m.name}: ${out} of ${scored.length} days outside 0.8–1.2× chronic` + (red ? `, ${red} past ${ACWR_SPIKE}×` : '')
+    : `${m.name}: every day in view inside 0.8–1.2× chronic`);
 }
 
 // The red dashed line at Chronic × the spike threshold, on all three model charts: past it
@@ -2114,7 +2374,7 @@ function loadOverlays(state, prefix, keys, own = {}) {
     hrvKey.hidden = !ov.showHrv || !seen.size;
     hrvKey.style.gap = '8px';
     hrvKey.innerHTML = 'HRV' + HRV_STATUS.filter(c => seen.has(c)).map(c =>
-      `<span><i style="color:${c.color}">${HRV_GLYPH[c.shape]}</i> ${prettyHrv(c.key)}</span>`).join('');
+      `<span><i style="color:${textSafe(c.color)}">${HRV_GLYPH[c.shape]}</i> ${prettyHrv(c.key)}</span>`).join('');
   }
   return ov;
 }
@@ -2286,11 +2546,17 @@ function renderGarminLoad() {
   // A day with no Chronic Load can't be scored: a grey dot, as on 7-Day Acute EP.
   const zones     = series.map(d => garminZone(garminRatio(d)));
   const dotColors = zones.map(z => z ? z.color : LOAD_REF);
+  // ● in range · ▲ over · ▼ under — the shape carries the zone without colour.
+  const dotShapes = zones.map(z => z ? z.shape : 'circle');
+  const dotRots   = zones.map(z => z ? z.rot : 0);
+  const dotEdges  = zones.map(z => z && z.key !== 'in' ? LOAD_RED : (z ? z.color : LOAD_REF));
+  detailTakeaway(zones);
 
   const datasets = [{
-    label: 'Acute Load', data: acute, borderColor: LOAD_IN, borderWidth: 2,
+    label: 'Acute Load', data: acute, borderColor: rgba(LOAD_IN, 0.55), borderWidth: 1.5,
     pointRadius: loadDotR(_loadDays), pointHoverRadius: LOAD_DOT_R + 2,
-    pointBackgroundColor: dotColors, pointBorderColor: dotColors,
+    pointBackgroundColor: dotColors, pointBorderColor: dotEdges, pointBorderWidth: 1,
+    pointStyle: dotShapes, pointRotation: dotRots,
     spanGaps: false, fill: false, tension: 0.25, order: 1,
   }, spikeLine(spike, GARMIN_RED_OVER, 0.25)];
   // Chronic Load overlay — the line itself, drawn exactly like Chronic EP on the chart
@@ -2423,6 +2689,11 @@ function renderRQ() {
 
   const zones     = series.map(d => acwrZone(d.ratio));
   const dotColors = zones.map(z => z ? z.color : LOAD_REF);
+  // ● in range · ▲ over · ▼ under — the shape carries the zone without colour.
+  const dotShapes = zones.map(z => z ? z.shape : 'circle');
+  const dotRots   = zones.map(z => z ? z.rot : 0);
+  const dotEdges  = zones.map(z => z && z.key !== 'in' ? LOAD_RED : (z ? z.color : LOAD_REF));
+  detailTakeaway(zones);
 
   // Garmin's Recovery/Strained stretches, by date key, as behind the other two charts.
   const statusByKey = {};
@@ -2439,9 +2710,10 @@ function renderRQ() {
   const ov = loadOverlays(_rqOverlay, 'rq', keys, { chronic: chronic.some(v => v != null) });
 
   const datasets = [{
-    label: 'Acute 訓練指數', data: acute, borderColor: LOAD_IN, borderWidth: 2,
+    label: 'Acute 訓練指數', data: acute, borderColor: rgba(LOAD_IN, 0.55), borderWidth: 1.5,
     pointRadius: loadDotR(_loadDays), pointHoverRadius: LOAD_DOT_R + 2,
-    pointBackgroundColor: dotColors, pointBorderColor: dotColors,
+    pointBackgroundColor: dotColors, pointBorderColor: dotEdges, pointBorderWidth: 1,
+    pointStyle: dotShapes, pointRotation: dotRots,
     spanGaps: false, fill: false, tension: 0.25, order: 1,
   }, spikeLine(spike, ACWR_SPIKE, 0.25)];
   if (ov.have.chronic) datasets.push({
@@ -2507,13 +2779,13 @@ function renderRQ() {
 // which there means a zone.
 const LOAD_MODELS = [
   { id: 'ep',     name: '7-Day Acute EP',          short: 'EP',     unit: 'EP/wk',
-    hue: () => TH().loadEp,
+    hue: () => TH().loadEp, dash: [],
     zone: r => acwrZone(r),  render: () => renderRollingChart(_sessions), chart: () => _rollingChart },
   { id: 'garmin', name: 'Garmin 7-Day Acute Load', short: 'Garmin', unit: '',
-    hue: () => TH().loadGarmin,
+    hue: () => TH().loadGarmin, dash: [8, 5],
     zone: r => garminZone(r), render: () => renderGarminLoad(),           chart: () => _garminLoadChart },
   { id: 'rq',     name: 'RQ 7-Day Acute 訓練指數',   short: 'RQ',     unit: '/wk',
-    hue: () => TH().loadRq,
+    hue: () => TH().loadRq, dash: [2, 4],
     zone: r => acwrZone(r),  render: () => renderRQ(),                    chart: () => _rqChart },
 ];
 const ZONE_GLYPH = { in: '✓', above: '↑', below: '↓', red: '⚠' };
@@ -2600,7 +2872,7 @@ function renderLoadTiles(models, data) {
     return `<div class="load-tile zone-${z ? z.key : 'none'}">
         <div class="lt-src" title="${m.name}">${m.name}</div>
         <div class="lt-row"><span class="lt-val">${r == null ? '—' : r.toFixed(2) + '×'}</span>${z
-          ? `<span class="lt-zone" style="color:${z.color}">${ZONE_GLYPH[z.key]} ${z.label}</span>` : ''}</div>
+          ? `<span class="lt-zone" style="color:${z.key === 'in' ? 'var(--text)' : textSafe(z.color)}">${ZONE_GLYPH[z.key]} ${z.label}</span>` : ''}</div>
         <div class="lt-meta">${meta}</div>
         <div class="lt-asof${d.behind ? ' behind' : ''}">${asOf}${behind}</div>
       </div>`;
@@ -2608,13 +2880,14 @@ function renderLoadTiles(models, data) {
 
   // Verdict: how many agree on "in range", then what the others say — worst first.
   if (!verdict) return;
-  if (!scored.length) { verdict.innerHTML = ''; return; }
+  if (!scored.length) { verdict.innerHTML = ''; _headline.load = null; return; }
   const n = scored.length, inRange = scored.filter(s => s.z.key === 'in').length;
+  _headline.load = { n, inRange };
   const order = { red: 0, above: 1, below: 2 };
   const outs = scored.filter(s => s.z.key !== 'in').sort((a, b) => order[a.z.key] - order[b.z.key]);
   const lead = inRange === n ? (n === 1 ? 'In range.' : n === 2 ? 'Both in range.' : `All ${n} in range.`)
                              : `${inRange} of ${n} in range.`;
-  const rest = outs.map(s => `${ZONE_GLYPH[s.z.key]} ${s.m.short} ${s.z.label.toLowerCase()} at ${s.r.toFixed(2)}×`);
+  const rest = outs.map(s => `<span class="attn">${ZONE_GLYPH[s.z.key]} ${s.m.short} ${s.z.label.toLowerCase()} at <span class="num">${s.r.toFixed(2)}×</span></span>`);
   const anyRed = outs.some(s => s.z.key === 'red');
   verdict.innerHTML = `<b>${lead}</b> ${rest.join(' · ')}${outs.length && !anyRed
     ? `${rest.length ? '; ' : ''}no model past ${ACWR_SPIKE}×.` : ''}`;
@@ -2624,9 +2897,7 @@ function renderLoadKey(models) {
   const el = document.getElementById('load-key');
   if (!el) return;
   const t = TH();
-  el.innerHTML = models.map(m =>
-      `<span><i class="lk-line" style="border-top:3px solid ${m.hue()}"></i>${m.short}</span>`).join('')
-    + `<span><i class="lk-band"></i>${ACWR_LO}–${ACWR_HI}× in range</span>`
+  el.innerHTML = `<span><i class="lk-band"></i>${ACWR_LO}–${ACWR_HI}× in range</span>`
     + `<span><i class="lk-line" style="border-top:1.5px dashed ${LOAD_RED}"></i>${ACWR_SPIKE}× spike</span>`
     + (_trainingLoad.length ? `<span><i class="lk-band" style="background:${t.recovery}"></i>Garmin Recovery</span>`
       + `<span><i class="lk-band" style="background:${t.strained}"></i>Garmin Strained</span>` : '');
@@ -2634,6 +2905,8 @@ function renderLoadKey(models) {
 
 // All three ratios on one axis, over the 0.8–1.2 band and under the dashed 1.5 line, on
 // the same dates as the model chart below it.
+// Right-hand gutter on the ratio chart for its end labels ("Garmin 1.31×").
+const ratioGutter = () => (isPhone() ? 60 : 128);
 function renderRatioChart(models, data) {
   const { dates, keys } = loadGridKeys();
   const labels = dates.map(d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
@@ -2641,8 +2914,9 @@ function renderRatioChart(models, data) {
   const datasets = models.map(m => ({
     label: m.short, modelId: m.id,
     data: keys.map(k => { const v = data[m.id].byKey[k]; return v && v.ratio != null ? +v.ratio.toFixed(3) : null; }),
-    borderColor: m.hue(), backgroundColor: m.hue(), borderWidth: 2.25,
-    pointRadius: 0, pointHoverRadius: 4, tension: 0.25, spanGaps: false, fill: false, order: 1,
+    borderColor: m.hue(), backgroundColor: m.hue(), borderWidth: m.id === 'ep' ? 3 : 2,
+    borderDash: m.dash, pointRadius: 0, pointHoverRadius: 4, tension: 0.25, spanGaps: false, fill: false, order: 1,
+    endLabel: m.short, endValue: v => (+v).toFixed(2) + '×',
   }));
   datasets.push(
     { label: 'spike', data: flat(ACWR_SPIKE), borderColor: LOAD_RED, borderWidth: 1.25, borderDash: [5, 4],
@@ -2661,6 +2935,7 @@ function renderRatioChart(models, data) {
   opts.scales.y.max = Math.max(1.6, Math.ceil((hi + 0.05) * 10) / 10);
   opts.scales.y.ticks.callback = v => (+v).toFixed(1) + '×';
   alignLoadAxis(opts);
+  opts.layout = { padding: { right: ratioGutter() } };
   opts.plugins.tooltip.filter = item => !!item.dataset.modelId;
   opts.plugins.tooltip.callbacks = {
     title: items => dates[items[0].dataIndex]
@@ -2693,6 +2968,7 @@ function renderRatioChart(models, data) {
     plugins: [_loadStatusBands, _loadCrosshair, _loadLink],
   });
   _ratioChart.$loadKeys = keys;
+  _ratioChart.$gutter = ratioGutter();
   alignLoadCharts();
 }
 
@@ -2762,7 +3038,8 @@ function alignLoadCharts() {
   const padOf = c => (c.options.layout && c.options.layout.padding && c.options.layout.padding.right) || 0;
   const setPad = (c, v) => { c.options.layout.padding = { right: v }; c.update('none'); };
   // Natural edges first: padding left over from an earlier pairing would skew the target.
-  pair.forEach(c => { if (padOf(c)) setPad(c, 0); });
+  // A chart's own gutter (the ratio chart's end labels) is its natural edge.
+  pair.forEach(c => { if (padOf(c) !== (c.$gutter || 0)) setPad(c, c.$gutter || 0); });
   const target = Math.min(...pair.map(c => c.chartArea.right));
   // Chart.js takes the LARGER of this padding and the x axis's last-label overhang, not
   // their sum, so one step can fall short; a few converge to the pixel.
@@ -2801,17 +3078,41 @@ function buildCumulChart(sessions, metric) {
     let sum = 0;
     const cumul = Array.from({length:12}, (_,m) => { sum += byYear[y][m]; return sum > 0 || m===0 ? sum : null; });
     return {
-      label:String(y), data:cumul, borderColor:YEAR_COLORS[y]||'#aaa', borderWidth:2,
-      borderDash: y===String(new Date().getFullYear())?[4,4]:[],
-      pointRadius:4, pointHoverRadius:6, tension:0.3, fill:false,
+      label:String(y), data:cumul, borderColor:yearColor(y), backgroundColor:yearColor(y),
+      borderWidth: yearColor(y) === TH().data ? 3 : 1.75,
+      pointRadius:0, pointHoverRadius:5, tension:0.3, fill:false,
+      endLabel:String(y), endValue: v => Math.round(v).toLocaleString('en-US'),
     };
   });
   const ctx = document.getElementById('cumul-chart').getContext('2d');
   if (_cumulChart) _cumulChart.destroy();
-  _cumulChart = new Chart(ctx, { type:'line', data:{labels:MONTHS,datasets}, options:chartOpts({yLabel:metric.toUpperCase()}) });
+  const unit = { ep:'EP', dist:'km', elev:'m', sessions:'sessions' }[metric];
+  const o = chartOpts({ yLabel: { ep:'EP', dist:'Distance (km)', elev:'Elevation (m)', sessions:'Sessions' }[metric] });
+  o.plugins.legend.display = false;                    // named at the line ends instead
+  o.layout = { padding: { right: isPhone() ? 56 : 120 } };
+  o.scales.y.beginAtZero = true;
+  o.scales.x.ticks.autoSkip = false;
+  o.scales.x.ticks.callback = (v, i) => (isPhone() ? MONTHS[i][0] : MONTHS[i]);
+  _cumulChart = new Chart(ctx, { type:'line', data:{labels:MONTHS,datasets}, options:o });
+  cumulTakeaway(sessions, metric, unit);
 }
 document.querySelectorAll('.mpill[data-metric]').forEach(p => p.addEventListener('click', () => buildCumulChart(_sessions, p.dataset.metric)));
 
+
+// The latest year against the one before, to the same day of the year.
+function cumulTakeaway(sessions, metric, unit) {
+  if (!sessions.length) { setTakeaway('tk-cumul', ''); return; }
+  const last = sessions[sessions.length - 1].date, yr = last.getFullYear();
+  const val = s => metric === 'ep' ? s.ep : metric === 'dist' ? s.dist : metric === 'elev' ? s.elev : 1;
+  const ytd = y => sessions.filter(s => s.year === y && (s.date.getMonth() < last.getMonth()
+    || (s.date.getMonth() === last.getMonth() && s.date.getDate() <= last.getDate()))).reduce((a, s) => a + val(s), 0);
+  const cur = ytd(yr), prev = ytd(yr - 1);
+  if (!prev) { setTakeaway('tk-cumul', `${yr}: ${Math.round(cur).toLocaleString('en-US')} ${unit} so far`); return; }
+  const pct = (cur / prev - 1) * 100;
+  if (metric === 'ep') _headline.yoy = { year: yr, pct };
+  setTakeaway('tk-cumul', `${yr} is ${pctTxt(pct)} ${pct >= 0 ? 'ahead of' : 'behind'} ${yr - 1} at this date`
+    + ` — ${Math.round(cur).toLocaleString('en-US')} vs ${Math.round(prev).toLocaleString('en-US')} ${unit}`);
+}
 
 // ── LOAD TABLE ────────────────────────────────────────────────────────────────
 function renderLoadTable(sessions) {
@@ -2828,8 +3129,10 @@ function renderLoadTable(sessions) {
   const weeks = Object.keys(weekly).sort().slice(-8);
   if (!weeks.length) return;
   const wrap = document.getElementById('load-table-wrap');
+  const peakW = weeks.reduce((b, w) => weekly[w].ep > weekly[b].ep ? w : b, weeks[0]);
+  setTakeaway('tk-weeks', `${peakW} was the biggest of the last ${weeks.length} weeks at ${weekly[peakW].ep.toFixed(1)} EP`);
   let html = `<table class="load-table"><thead><tr>
-    <th>Week</th><th>EP</th><th>Distance</th><th>Elevation</th><th>Hours</th><th>Sessions</th><th>EPH</th><th>Road / Trail</th>
+    <th>Week</th><th class="num">EP</th><th class="num">Distance (km)</th><th class="num">Elevation (m)</th><th class="num">Hours</th><th class="num">Sessions</th><th class="num">EPH</th><th class="num">Road / trail</th>
   </tr></thead><tbody>`;
   [...weeks].reverse().forEach(w => {
     const d   = weekly[w];
@@ -2837,11 +3140,11 @@ function renderLoadTable(sessions) {
     const rp  = d.ep > 0 ? (d.road /d.ep*100).toFixed(0) : 0;
     const tp  = d.ep > 0 ? (d.trail/d.ep*100).toFixed(0) : 0;
     html += `<tr>
-      <td>${w} <span style="color:var(--muted);font-size:11px">(${d.date.toLocaleDateString('en-US',{month:'short',day:'numeric'})})</span></td>
-      <td><strong>${d.ep.toFixed(1)}</strong></td>
-      <td>${d.dist.toFixed(1)} km</td><td>${d.elev.toFixed(0)} m</td>
-      <td>${d.hrs.toFixed(1)} h</td><td>${d.sessions}</td><td>${eph}</td>
-      <td><span style="color:var(--road)">${rp}%</span> / <span style="color:var(--trail)">${tp}%</span></td>
+      <td>${w} <span style="color:var(--muted)">(${d.date.toLocaleDateString('en-US',{month:'short',day:'numeric'})})</span></td>
+      <td class="num${w === peakW ? ' peak' : ''}">${d.ep.toFixed(1)}${w === peakW ? '<span class="peak-tag">peak</span>' : ''}</td>
+      <td class="num">${d.dist.toFixed(1)}</td><td class="num">${Math.round(d.elev).toLocaleString('en-US')}</td>
+      <td class="num">${d.hrs.toFixed(1)}</td><td class="num">${d.sessions}</td><td class="num">${eph}</td>
+      <td class="num">${rp}% / ${tp}%</td>
     </tr>`;
   });
   wrap.innerHTML = html + '</tbody></table>';
@@ -2867,10 +3170,14 @@ function renderLongRunTable(sessions) {
   const note = document.getElementById('longrun-note');
   if (!rows.length) {
     wrap.innerHTML = '<div class="empty">No sessions over 20 km.</div>';
+    setTakeaway('tk-longrun', '');
     if (note) note.textContent = '';
     return;
   }
   const km = rows.reduce((a, s) => a + s.dist, 0), m = rows.reduce((a, s) => a + s.elev, 0);
+  const lr0 = rows[0];
+  setTakeaway('tk-longrun', `${rows.length} runs over ${LONGRUN_MIN_KM} km; the latest was ${lr0.dist.toFixed(1)} km on `
+    + lr0.date.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }));
   if (note) note.textContent = `${rows.length} sessions · ${km.toFixed(0)} km · `
     + `${Math.round(m).toLocaleString('en-US')} m climbed · newest first`;
 
@@ -2914,12 +3221,12 @@ let _hrvWeeks = 8;          // scope in weeks (4 / 8 / 13 / 26)
 // Each status gets its OWN colour AND its own marker shape, so the chart stays readable
 // in greyscale / for colour-blind eyes — shape carries the same message as colour.
 const HRV_STATUS = [
-  { key:'BALANCED',   color:'#7f9d78', shape:'circle'   },   // green circle      — in range
-  { key:'UNBALANCED', color:'#c08552', shape:'rect'     },   // orange square     — drifting
-  { key:'LOW',        color:'#ab5a52', shape:'triangle' },   // red triangle      — suppressed
-  { key:'POOR',       color:'#8f3f38', shape:'triangle' },   // deep red triangle — worse than Low
+  { key:'BALANCED',   color:'', shape:'circle'   },   // blue ●   — in range
+  { key:'UNBALANCED', color:'', shape:'rect'     },   // orange ■ — drifting
+  { key:'LOW',        color:'', shape:'triangle' },   // orange ▲ — suppressed
+  { key:'POOR',       color:'', shape:'triangle' },   // orange ▲ — worse than Low
 ];
-const HRV_STATUS_NONE = { color:'#9d9488', shape:'circle' };
+const HRV_STATUS_NONE = { color:'', shape:'circle' };   // colours: refreshPalette()
 const hrvStatusStyle = s => {
   const k = String(s || '').trim().toUpperCase().replace(/\s+/g, '_');
   const exact = HRV_STATUS.find(c => k === c.key);
@@ -2966,7 +3273,7 @@ function renderHrvStatus(sleepMap) {
     const label = nSt ? String(nSt.status).replace(/_/g,' ').toLowerCase()
                           .replace(/\b\w/g, c=>c.toUpperCase()) : '—';   // BALANCED → Balanced
     stEl.textContent = label;
-    stEl.style.color = nSt ? hrvStatusColor(nSt.status) : 'var(--muted)';
+    stEl.style.color = nSt ? textSafe(hrvStatusColor(nSt.status)) : 'var(--muted)';
   }
   setCard('status', undefined, nSt ? dstr(nSt) : 'latest');
 
@@ -2997,11 +3304,11 @@ function renderHrvStatus(sleepMap) {
       backgroundColor:TH().band, pointRadius:0,   // light warm grey
       fill:'-1', tension:0.35, order:4, spanGaps:true },
     { label:'7d Avg', data: nights.map(n => n.avg7 ?? null),
-      borderColor:'#6f97a6', borderWidth:2, borderDash:[5,4],
+      borderColor:TH().ctx2, borderWidth:2, borderDash:[5,4],
       pointRadius:0, pointHoverRadius:4, fill:false, tension:0.3, order:2, spanGaps:true },
     // DOTS ONLY — showLine:false. Shape + colour both encode the nightly HRV Status.
     { label:'Overnight HRV', data: nights.map(n => n.hrv ?? null),
-      showLine:false, borderColor:'#9c8196', borderWidth:2,
+      showLine:false, borderColor:TH().data, borderWidth:2,
       pointStyle: dotShapes,
       pointRadius:4, pointHoverRadius:7,
       pointBackgroundColor: dotColors, pointBorderColor: dotColors,
@@ -3086,20 +3393,21 @@ const glossOverlays = () => {
       ratios on one axis, and the tabs below show each model in its own units. One scope
       drives both cards, and pointing at a day on either chart marks it on the other.</p>
     <dl>
-      <dt>${sw(LOAD_IN, '●')} ${sw(LOAD_ORANGE, '●')} ${sw(LOAD_RED, '●')} Zones — the same for all three</dt>
-      <dd>${sw(LOAD_IN, '✓')} ${ACWR_LO}–${ACWR_HI} in range ·
-        ${sw(LOAD_ORANGE, '↓ ↑')} under ${ACWR_LO} or over ${ACWR_HI} ·
-        ${sw(LOAD_RED, '⚠')} over ${ACWR_SPIKE}. A tile out of range takes its zone's tint.</dd>
+      <dt>${sw(LOAD_IN, '●')} ${sw(LOAD_ORANGE, '▲')} ${sw(LOAD_ORANGE, '▼')} Zones — the same for all three</dt>
+      <dd>${sw(LOAD_IN, '● ✓')} ${ACWR_LO}–${ACWR_HI} in range ·
+        ${sw(LOAD_ORANGE, '▼ ↓')} under ${ACWR_LO} · ${sw(LOAD_ORANGE, '▲ ↑')} over ${ACWR_HI} ·
+        ${sw(LOAD_RED, '▲ ⚠')} over ${ACWR_SPIKE}, with an orange edge. Shape carries the zone as well
+        as colour; a tile out of range takes the orange accent.</dd>
       <dt>${sw('var(--muted)', '▮', ';opacity:.45')} Chronic band · ${rule(LOAD_RED, 'dashed', 1.5)} spike line</dt>
-      <dd>The band is Chronic × ${ACWR_LO} to × ${ACWR_HI}, the green range, on every chart;
-        the red dashed line is Chronic × ${ACWR_SPIKE}, past which a dot turns red. Neither is
+      <dd>The band is Chronic × ${ACWR_LO} to × ${ACWR_HI}, the in-range zone, on every chart;
+        the dashed orange line is Chronic × ${ACWR_SPIKE}, past which a dot takes an orange edge. Neither is
         drawn until a model has ${CHRONIC_DAYS} days of history.</dd>
-      <dt>${sw('#b3746e', '▮', ';opacity:.5')} ${sw('#8f3f38', '▮', ';opacity:.7')} Background</dt>
+      <dt>${sw('var(--shade-recovery)', '▮')} ${sw('var(--shade-strained)', '▮')} Background</dt>
       <dd>Days Garmin flagged Recovery (light) or Strained (dark).</dd>
       <dt>Ratio chart</dt>
-      <dd>${rule('var(--load-ep)', 'solid', 3)} EP · ${rule('var(--load-garmin)', 'solid', 3)} Garmin ·
-        ${rule('var(--load-rq)', 'solid', 3)} RQ — one solid line each, dark to light, so they
-        also separate without colour; hover names each.</dd>
+      <dd>${rule('var(--load-ep)', 'solid', 3)} EP · ${rule('var(--load-garmin)', 'dashed', 3)} Garmin ·
+        ${rule('var(--load-rq)', 'dotted', 3)} RQ — solid, dashed and dotted, so they separate
+        without colour; each line is named at its right end, and hover names each day.</dd>
       <dt>"As of" and "latest activity"</dt>
       <dd>The newest day each source has data for. Flagged when the Activities sheet already
         has a newer run that source hasn't scored yet.</dd>
@@ -3186,11 +3494,11 @@ document.querySelectorAll('#hrv-scope-pills .rpill').forEach(p => {
 //   bad     = sign of the direction meaning worse recovery (+1 high-bad, -1 low-bad)
 //   sdFloor = guards a zero-width band when a metric sits flat (common for 1-dp SpO₂)
 const VITALS = {
-  rhr:  { key:'rhr',  label:'Resting HR',      short:'RHR',  unit:'bpm',  color:'#b3746e',
+  rhr:  { key:'rhr',  label:'Resting HR',      short:'RHR',  unit:'bpm',  color:'',
           bad:+1, dp:0, sdFloor:0.8, pad:2 },
-  spo2: { key:'spo2', label:'Avg SpO₂',        short:'SpO₂', unit:'%',    color:'#7f9d78',
+  spo2: { key:'spo2', label:'Avg SpO₂',        short:'SpO₂', unit:'%',    color:'',
           bad:-1, dp:1, sdFloor:0.4, pad:0.6 },
-  resp: { key:'resp', label:'Avg Respiration', short:'Resp', unit:'brpm', color:'#7e8aa2',
+  resp: { key:'resp', label:'Avg Respiration', short:'Resp', unit:'brpm', color:'',
           bad:+1, dp:1, sdFloor:0.3, pad:0.5 },
 };
 const VITAL_ORDER     = ['rhr','spo2','resp'];
@@ -3200,11 +3508,9 @@ const VITAL_ORDER     = ['rhr','spo2','resp'];
 const HRV_VITAL = { key:'hrv', label:'Overnight HRV', short:'HRV', unit:'ms', bad:-1, dp:0, sdFloor:2 };
 const VITAL_BASE_WIN  = 30;   // trailing baseline window, in DAYS
 const VITAL_MIN_N     = 10;   // min non-null days required in that window
-const VITAL_BAND_FILL = TH().band;   // same warm grey as the other bands
-const VD_ABOVE  = '#6f97a6',   // blue  — off baseline, BETTER direction
-      VD_WITHIN = '#7f9d78',   // green — within baseline
-      VD_OFF    = '#ab5a52',   // red   — off baseline, WORSE direction
-      VD_NONE   = '#9d9488';   // grey  — not scored
+// Filled by refreshPalette(): above (better) = light blue ●, within = blue ■,
+// off (worse) = orange ▲, not scored = grey.
+let VD_ABOVE, VD_WITHIN, VD_OFF, VD_NONE;
 
 // Nightly status, read off the sign-normalised z (POSITIVE = toward WORSE recovery), with
 // a marker shape per status so the read survives greyscale / colour-blind eyes:
@@ -3212,10 +3518,10 @@ const VD_ABOVE  = '#6f97a6',   // blue  — off baseline, BETTER direction
 //   |z| ≤ 1 Within baseline  green square
 //   z >  1  Off baseline     red triangle    (>1 SD toward worse recovery)
 const VITAL_STATUS = {
-  above:  { key:'above',  color:VD_ABOVE,  shape:'circle',   label:'Above baseline'  },
-  within: { key:'within', color:VD_WITHIN, shape:'rect',     label:'Within baseline' },
-  off:    { key:'off',    color:VD_OFF,    shape:'triangle', label:'Off baseline'    },
-  none:   { key:'none',   color:VD_NONE,   shape:'circle',   label:'Not scored'      },
+  above:  { key:'above',  color:'',  shape:'circle',   label:'Above baseline'  },
+  within: { key:'within', color:'', shape:'rect',     label:'Within baseline' },
+  off:    { key:'off',    color:'',    shape:'triangle', label:'Off baseline'    },
+  none:   { key:'none',   color:'',   shape:'circle',   label:'Not scored'      },
 };
 const vitalStatus = z => z == null ? VITAL_STATUS.none
   : z < -1 ? VITAL_STATUS.above
@@ -3250,23 +3556,23 @@ const RHR_REBOUND_JUMP = 10;   // tonight > last night + 10 bpm .. infection / i
 // (● below baseline · ■ within · ▲ above). Rebound is an EVENT, not a position on that
 // scale, so it takes a marker of its own (★) rather than borrowing an ordinal one.
 const RHR_LEVELS = {
-  severe:   { key:'severe',   rank:3, color:'#8f3f38', shape:'circle',   marker:'●',
+  severe:   { key:'severe',   rank:3, color:'', shape:'circle',   marker:'●',
               label:'重度警訊 Severe',
               rule:`RHR < ${RHR_LOW_ABS} bpm for ${RHR_LOW_DAYS} days running, and exercise HR will not lift`,
               cause:'副交感型過度訓練 — parasympathetic OTS',
               action:'立即停止高強度訓練，尋求運動醫學評估 — stop high-intensity work now and get a sports-medicine assessment.',
               caveat:'The sheet carries no workout HR, so only the RHR half of this is checked here — confirm the exercise-HR half yourself before acting.' },
-  rebound:  { key:'rebound',  rank:3, color:'#8f3f38', shape:'star',     marker:'★',
+  rebound:  { key:'rebound',  rank:3, color:'', shape:'star',     marker:'★',
               label:'異常反彈 Abnormal rebound',
               rule:`tonight is more than ${RHR_REBOUND_JUMP} bpm above last night`,
               cause:'感染或發炎反應 — infection or inflammatory response',
               action:'暫停訓練，監測體溫與症狀 — pause training, watch temperature and symptoms.' },
-  moderate: { key:'moderate', rank:2, color:'#ab5a52', shape:'triangle', marker:'▲',
+  moderate: { key:'moderate', rank:2, color:'', shape:'triangle', marker:'▲',
               label:'中度警訊 Moderate',
               rule:`RHR up ${RHR_MOD_RISE}–8 bpm on ${RHR_MOD_DAYS} consecutive days`,
               cause:'交感型過度訓練前期 — early sympathetic overtraining',
               action:'完全休息 2–3 天，進行主動恢復 — 2–3 days complete rest, then active recovery only.' },
-  mild:     { key:'mild',     rank:1, color:'#c08552', shape:'triangle', marker:'▲',
+  mild:     { key:'mild',     rank:1, color:'', shape:'triangle', marker:'▲',
               label:'輕度警訊 Mild',
               rule:`RHR up ${RHR_MILD_RISE}–4 bpm on ${RHR_MILD_DAYS} consecutive days`,
               cause:'疲勞累積、恢復不足 — fatigue accumulating, recovery short',
@@ -3277,12 +3583,12 @@ const RHR_LEVELS = {
   // 3 bpm without a consecutive-day run has nowhere else to go — so the tier says "no
   // rule fired" and the Δ7 figure printed beside it is what says whether the week is
   // actually flat.
-  normal:   { key:'normal',   rank:0, color:'#7f9d78', shape:'rect',     marker:'■',
+  normal:   { key:'normal',   rank:0, color:'', shape:'rect',     marker:'■',
               label:'正常波動 Normal',
               rule:'no warning rule tripped',
               cause:'正常訓練適應 — normal training adaptation',
               action:'維持原課表 — keep the current plan.' },
-  none:     { key:'none',     rank:-1, color:VD_NONE, shape:'circle',    marker:'○',
+  none:     { key:'none',     rank:-1, color:'', shape:'circle',    marker:'○',
               label:'未評分 Not scored',
               rule:'no reading, or not enough history for a baseline yet',
               cause:'', action:'' },
@@ -3399,14 +3705,16 @@ function renderRhr7Panel(grid) {
   const chip = document.getElementById('rhr7-chip');
   if (chip) {
     chip.textContent = `${L.marker} ${L.label}` + (stale ? ' · 過期 stale' : '');
-    chip.style.background = stale ? VD_NONE : L.color;
+    // Outlined, not filled: the level's text-safe colour on the panel keeps 4.5:1.
+    chip.style.borderColor = stale ? VD_NONE : L.color;
+    chip.style.color = stale ? 'var(--muted)' : textSafe(L.color);
   }
 
   set('rhr7-avg',   g && g.rhr7    != null ? g.rhr7.toFixed(1)    : '—');
   set('rhr7-base',  g && g.rhrBase != null ? g.rhrBase.toFixed(1) : '—');
   set('rhr7-delta', g && g.rhrD7   != null ? (g.rhrD7 >= 0 ? '+' : '') + g.rhrD7.toFixed(1) : '—');
   const dEl = document.getElementById('rhr7-delta');
-  if (dEl) dEl.style.color = g && g.rhrD7 != null ? L.color : 'var(--text)';
+  if (dEl) dEl.style.color = g && g.rhrD7 != null ? textSafe(L.color) : 'var(--text)';
   const streak = rhrStreakText(g);
   set('rhr7-streak', streak ? '· ' + streak : '');
 
@@ -3428,7 +3736,7 @@ function renderRhr7Panel(grid) {
   const leg = document.getElementById('rhr7-legend');
   if (leg) leg.innerHTML = RHR_LEVEL_ORDER.map(k => {
     const v = RHR_LEVELS[k];
-    return `<span><i style="color:${v.color}">${v.marker}</i>${v.label}</span>`;
+    return `<span><i style="color:${textSafe(v.color)}">${v.marker}</i>${v.label}</span>`;
   }).join('');
 }
 
@@ -3527,10 +3835,10 @@ const fatigueSignal = g => {
   return h && r ? 'warn' : h ? 'hrv' : r ? 'rhr' : 'clear';
 };
 const FATIGUE_SIGNAL = {
-  warn:  { label:'疲勞警訊',   en:'Fatigue warning', color:'#ab5a52' },
-  hrv:   { label:'HRV ↓ only', en:'one-sided',       color:'#c08552' },
-  rhr:   { label:'RHR ↑ only', en:'one-sided',       color:'#c08552' },
-  clear: { label:'無警訊',     en:'Clear',           color:'#7f9d78' },
+  warn:  { label:'疲勞警訊',   en:'Fatigue warning', color:'' },
+  hrv:   { label:'HRV ↓ only', en:'one-sided',       color:'' },
+  rhr:   { label:'RHR ↑ only', en:'one-sided',       color:'' },
+  clear: { label:'無警訊',     en:'Clear',           color:'' },
 };
 
 // Vertical washes behind every fatigue-warning night, one category wide.
@@ -3591,14 +3899,21 @@ function renderHrvRhr(sleepMap) {
   } else {
     const S = FATIGUE_SIGNAL[sig[li]], g = series[li];
     const age = Math.round((Date.now() - g.date.getTime()) / 86400000);
-    set('hrsv-signal', S.label, age > 7 ? VD_NONE : S.color);
+    set('hrsv-signal', S.label, age > 7 ? 'var(--muted)' : textSafe(S.color));
     const run = sig[li] === 'warn' ? streakAt(li) : 0;
     set('hrss-signal', `${S.en} · ${dstr(g.date)}` + (run > 1 ? ` · ${run} nights running` : '')
       + (age > 2 ? ` · ${age} d ago` : ''));
   }
   const scored = sig.filter(Boolean).length;
+  _headline.hrv = { warn: warnIdx.length, weeks: _hrvRhrWeeks,
+    hrvPct: gH && gH.hrvMed ? (gH.hrv / gH.hrvMed - 1) * 100 : null,
+    last: li >= 0 ? `${FATIGUE_SIGNAL[sig[li]].en.toLowerCase()} on ${dstr(series[li].date)}` : null };
+  setTakeaway('tk-hrvrhr', scored
+    ? (warnIdx.length ? `${warnIdx.length} fatigue-warning night${warnIdx.length === 1 ? '' : 's'} in ${_hrvRhrWeeks} weeks — HRV down and resting HR up together`
+                      : `No fatigue-warning nights in ${_hrvRhrWeeks} weeks`) : '');
+  renderHeadlines();
   set('hrsv-count', scored ? String(warnIdx.length) : '—',
-      warnIdx.length ? FATIGUE_SIGNAL.warn.color : 'var(--text)');
+      warnIdx.length ? textSafe(FATIGUE_SIGNAL.warn.color) : 'var(--data)');
   set('hrss-count', scored ? `of ${scored} scored nights` : 'no scored nights');
 
   const noteEl = document.getElementById('hrvrhr-note');
@@ -3610,7 +3925,7 @@ function renderHrvRhr(sleepMap) {
   }
 
   // ── datasets ──
-  const T = TH(), cH = T.hrvLine, cR = T.rhrLine;   // green HRV · blue RHR
+  const T = TH(), cH = T.hrvLine, cR = T.rhrLine;   // blue HRV (the reading) · grey RHR (context)
   const dotR = phone ? 2.5 : 3, warnR = phone ? 4.5 : 5.5;
   const datasets = [
     { label:'HRV · 7-d mean', data: series.map(g => g.hrv7 ?? null), yAxisID:'y',
@@ -3626,14 +3941,14 @@ function renderHrvRhr(sleepMap) {
       pointStyle: sig.map(s => s === 'warn' ? 'triangle' : 'circle'),
       pointRotation: sig.map(s => s === 'warn' ? 180 : 0),
       pointRadius: sig.map(s => s === 'warn' ? warnR : dotR), pointHoverRadius:6,
-      pointBackgroundColor: sig.map(s => s === 'warn' ? cH : rgba(cH, 0.45)),
-      pointBorderColor: sig.map(s => s === 'warn' ? cH : rgba(cH, 0.7)), order:1 },
+      pointBackgroundColor: sig.map(s => s === 'warn' ? T.hiFill : rgba(cH, 0.45)),
+      pointBorderColor: sig.map(s => s === 'warn' ? T.hiText : rgba(cH, 0.7)), order:1 },
     { label:'RHR · nightly', data: series.map(g => g.rhr ?? null), yAxisID:'y1', showLine:false,
       borderColor:cR, backgroundColor:cR,
       pointStyle: sig.map(s => s === 'warn' ? 'triangle' : 'rect'),
       pointRadius: sig.map(s => s === 'warn' ? warnR : dotR), pointHoverRadius:6,
-      pointBackgroundColor: sig.map(s => s === 'warn' ? cR : rgba(cR, 0.45)),
-      pointBorderColor: sig.map(s => s === 'warn' ? cR : rgba(cR, 0.7)), order:1 },
+      pointBackgroundColor: sig.map(s => s === 'warn' ? T.hiFill : rgba(cR, 0.35)),
+      pointBorderColor: sig.map(s => s === 'warn' ? T.hiText : rgba(cR, 0.6)), order:1 },
   ];
 
   const opts = chartOpts({});
@@ -3715,7 +4030,7 @@ document.querySelectorAll('#hrvrhr-scope-pills .rpill').forEach(p => {
       <dd>Each night is judged against its own trailing ${VITAL_BASE_WIN} days (strictly before
         the night, median ± SD, at least ${VITAL_MIN_N} nights) — the Recovery Vitals baseline.
         HRV's SD is floored at ${HRV_VITAL.sdFloor} ms.</dd>
-      <dt><i class="wash-sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--shade-fatigue);border:1px solid rgba(171,90,82,0.6)"></i>
+      <dt><i class="wash-sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--shade-fatigue);border:1px solid var(--hi-fill)"></i>
         疲勞警訊 Fatigue warning</dt>
       <dd>HRV at least ${FATIGUE_Z} SD below its baseline <b>and</b> RHR at least ${FATIGUE_Z} SD
         above its own, on the same night. The night is washed, its HRV dot turns ${glossSw('var(--hrvrhr-hrv)','▼')}
@@ -3752,12 +4067,12 @@ function renderVitals(sleepMap) {
     if (k === 'rhr') {
       // RHR is read on the 7-day tracker's absolute-bpm tiers, not on the 30-day z
       const L = g ? g.rhrLevel : RHR_LEVELS.none;
-      el.style.color = g ? L.color : 'var(--muted)';
+      el.style.color = g ? textSafe(L.color) : 'var(--muted)';
       if (sub) sub.textContent = v.unit + (g ? ' · ' + dstr(g.date) : '')
         + (g && g.rhrD7 != null ? ` · Δ7 ${g.rhrD7 >= 0 ? '+' : ''}${g.rhrD7.toFixed(1)}` : '')
         + (g && L !== RHR_LEVELS.none ? ` · ${L.marker} ${L.label.split(' ')[0]}` : '');
     } else {
-      el.style.color = g ? vitalDotColor(g[k+'Z']) : 'var(--muted)';
+      el.style.color = g ? textSafe(vitalDotColor(g[k+'Z'])) : 'var(--muted)';
       if (sub) sub.textContent = v.unit + (g ? ' · ' + dstr(g.date) : '')
         + (g && g[k+'Z'] != null ? ` · ${g[k+'Z'] >= 0 ? '+' : ''}${g[k+'Z'].toFixed(1)} SD` : '');
     }
@@ -3776,7 +4091,7 @@ function renderVitals(sleepMap) {
     wEl.textContent = scoredN ? String(n) : '—';
     wEl.style.color = !scoredN   ? 'var(--muted)'   // nothing scored yet
       : recent   ? VD_OFF        // red    — an ACTIVE flag in the last 3 days
-      : n >= 3   ? '#c08552'     // orange — several flags in scope
+      : n >= 3   ? TH().hiText   // orange — several flags in scope
       : n        ? 'var(--text)' // neutral — an isolated flag
       :            VD_WITHIN;    // green  — no flags at all
     if (wSub) wSub.textContent = scoredN
@@ -3835,7 +4150,7 @@ function renderVitals(sleepMap) {
       { label:'upper', data:hi, borderColor:'transparent', pointRadius:0,
         fill:false, tension:0.35, order:5, spanGaps:false },
       { label:`Normal ±${RHR_NORMAL_D7} bpm`, data:lo, borderColor:'transparent',
-        backgroundColor:VITAL_BAND_FILL, pointRadius:0,
+        backgroundColor:TH().band, pointRadius:0,
         fill:'-1', tension:0.35, order:5, spanGaps:false },
       { label:'Baseline (lagged 7d)', data: series.map(g => g.rhrBase),
         borderColor:TH().muted, borderWidth:1, borderDash:[4,3],
@@ -3894,7 +4209,7 @@ function renderVitals(sleepMap) {
       { label:'upper', data:hi, borderColor:'transparent', pointRadius:0,
         fill:false, tension:0.35, order:4, spanGaps:false },
       { label:'Baseline ±1 SD', data:lo, borderColor:'transparent',
-        backgroundColor:VITAL_BAND_FILL, pointRadius:0,
+        backgroundColor:TH().band, pointRadius:0,
         fill:'-1', tension:0.35, order:4, spanGaps:false },   // false: never fake a baseline
     );
     datasets.push(
@@ -3944,7 +4259,7 @@ function renderVitals(sleepMap) {
       { label:'upper', data:ones, borderColor:'transparent', pointRadius:0,
         fill:false, tension:0, order:4, spanGaps:false },
       { label:'±1 SD', data: ones.map(o => o == null ? null : -1), borderColor:'transparent',
-        backgroundColor:VITAL_BAND_FILL, pointRadius:0, fill:'-1', tension:0, order:4, spanGaps:false },
+        backgroundColor:TH().band, pointRadius:0, fill:'-1', tension:0, order:4, spanGaps:false },
     );
     VITAL_ORDER.forEach(k => {
       const v = VITALS[k];
@@ -3965,7 +4280,7 @@ function renderVitals(sleepMap) {
     opts.scales.y.beginAtZero = false;
     opts.scales.y.suggestedMin = -3; opts.scales.y.suggestedMax = 3;
     opts.scales.y.ticks.callback = val => (val > 0 ? '+' : '') + val;
-    opts.scales.y.grid = { color: c => c.tick.value === 0 ? 'rgba(79,72,63,0.35)' : TH().grid };
+    opts.scales.y.grid = { color: c => c.tick.value === 0 ? TH().muted : TH().grid };
     if (!phone) opts.scales.y.title = { display:true, text:'SD from 30d baseline (↑ = worse)',
                                         color:TH().muted, font:{size:11} };
     // keep ALL THREE series in the tooltip — filter out only the band bounds
@@ -4013,12 +4328,12 @@ document.querySelectorAll('#vitals-metric-pills .mpill').forEach(p => {
 
 // ── BODY COMPOSITION (from Biometrics tab) ────────────────────────────────────
 const BODY_METRICS = {
-  weight:   { label:'Weight',       unit:'kg',    color:'#bfa676' },
-  bodyFat:  { label:'Body Fat %',   unit:'%',     color:'#be8984' },
-  muscle:   { label:'Muscle Mass',  unit:'kg',    color:'#8a9a5b' },
-  bmi:      { label:'BMI',          unit:'',      color:'#5f7d8c' },
-  water:    { label:'Body Water %', unit:'%',     color:'#93a8b2' },
-  visceral: { label:'Visceral Fat', unit:'',      color:'#c4a86f' },
+  weight:   { label:'Weight',       unit:'kg',    color:'' },
+  bodyFat:  { label:'Body Fat %',   unit:'%',     color:'' },
+  muscle:   { label:'Muscle Mass',  unit:'kg',    color:'' },
+  bmi:      { label:'BMI',          unit:'',      color:'' },
+  water:    { label:'Body Water %', unit:'%',     color:'' },
+  visceral: { label:'Visceral Fat', unit:'',      color:'' },
 };
 let _bodyChart = null;
 // One or two selected metrics, oldest pick first. Two plot on twin axes (left, right).
@@ -4065,6 +4380,9 @@ function renderBodyChart() {
     else noteEl.textContent = rows.length === 1 ? `1 measurement ${span}`
       : rows.length ? `${rows.length} measurements ${span}`
       : _bodyComp.length ? `No measurements in the last ${_bodyWeeks} wk` : 'No body-composition data in the Biometrics tab';
+    const k0 = keys[0], m0 = BODY_METRICS[k0], p0 = rows.filter(r => r[k0] != null);
+    setTakeaway('tk-body', p0.length >= 2 ? (() => { const d = p0[p0.length - 1][k0] - p0[0][k0];
+      return `${m0.label} ${Math.abs(d) < 0.05 ? 'held steady' : (d < 0 ? 'down ' : 'up ') + Math.abs(d).toFixed(1) + (m0.unit === '%' ? ' points' : m0.unit ? ' ' + m0.unit : '')} over ${_bodyWeeks} weeks`; })() : '');
   }
 
   const phone = isPhone();
@@ -4073,17 +4391,17 @@ function renderBodyChart() {
   // Category labels (no Chart.js date adapter loaded), thinned on small screens
   // ≤ 13 weeks never crosses more than one new year, so month + day is enough
   const labels = rows.map(r => r.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
-  opts.scales.x = darkScale({ ticks:{ color:TH().muted, font:{size:phone?10:11}, maxRotation:0,
-    autoSkip:true, maxTicksLimit:phone?4:10 } });
+  opts.scales.x = darkScale({ ticks:{ color:TH().muted, maxRotation:0,
+    autoSkip:true, maxTicksLimit:phone?4:8 } });
   opts.scales.y.beginAtZero = false;
   if (dual) {
     // Let each dataset's own point style through, so the legend keys differ in shape too
     delete opts.plugins.legend.labels.pointStyle;
     // Each axis names its metric, so a side is never read by colour alone — kept on phones too
-    const axisTitle = m => ({ display:true, text:bodyAxisTitle(m), color:TH().muted, font:{size:phone?10:11} });
+    const axisTitle = m => ({ display:true, text:bodyAxisTitle(m), color:TH().muted });
     opts.scales.y.title = axisTitle(first);
     opts.scales.y1 = darkScale({ position:'right', beginAtZero:false, grid:{ drawOnChartArea:false },
-      ticks:{ color:TH().muted, font:{size:phone?10:11} }, title: axisTitle(BODY_METRICS[keys[1]]) });
+      ticks:{ color:TH().muted }, title: axisTitle(BODY_METRICS[keys[1]]) });
   }
   opts.plugins.tooltip.callbacks = {
     label: c => {
@@ -4102,7 +4420,7 @@ function renderBodyChart() {
         label: dual ? `${m.label} · ${i ? 'right' : 'left'} axis` : m.label,
         data: rows.map(r => r[k] != null ? +r[k].toFixed(2) : null),
         yAxisID: i ? 'y1' : 'y',
-        borderColor: m.color, backgroundColor: dual ? m.color : m.color+'22',
+        borderColor: i ? TH().ctx1 : m.color, backgroundColor: i ? TH().ctx1 : dual ? m.color : rgba(m.color, 0.08),
         // Second series dashed with square points, so the pair separates without colour
         borderDash: i ? [6,4] : [], pointStyle: i ? 'rectRounded' : 'circle',
         borderWidth:2, pointRadius:2.5, pointHoverRadius:5, tension:0.25, fill:!dual, spanGaps:true,
@@ -4139,12 +4457,12 @@ document.querySelectorAll('.mpill[data-body]').forEach(p => {
 // Ordered high → low so the score fallback can take the first band it clears.
 // Bands are Garmin's own: Excellent 90+, Good 80–89, Fair 60–79, Poor < 60.
 const SLEEP_QUALITY = [
-  { key:'Excellent', min:90, color:'#5f7d8c' },   // slate blue
-  { key:'Good',      min:80, color:'#7f9d78' },   // sage green
-  { key:'Fair',      min:60, color:'#bd9a4f' },   // gold
-  { key:'Poor',      min:0,  color:'#b3746e' },   // rose
+  { key:'Excellent', min:90, color:'' },
+  { key:'Good',      min:80, color:'' },
+  { key:'Fair',      min:60, color:'' },
+  { key:'Poor',      min:0,  color:'' },
 ];
-const SLEEP_QUALITY_NONE = { key:'—', color:'#9d9488' };
+const SLEEP_QUALITY_NONE = { key:'—', color:'' };   // colours: refreshPalette()
 // Prefer Garmin's own label; fall back to the score bands when the column is absent
 // (the raster has no quality column of its own, but every night carries a score).
 const sleepQuality = (quality, score) => {
@@ -4199,12 +4517,14 @@ function renderSleepRaster(sleepMap) {
   // regularity = st.dev of bedtime (minutes); lower = more consistent
   const sd = arr => { if(arr.length<2) return 0; const m=arr.reduce((a,b)=>a+b,0)/arr.length;
     return Math.sqrt(arr.reduce((a,b)=>a+(b-m)**2,0)/arr.length); };
+  setTakeaway('tk-raster', nights.length > 1
+    ? `Bedtime varied ±${Math.round(sd(bedH) * 60)} min around ${clockLabel(medBed)}; median wake ${clockLabel(medWake)}` : '');
   if (noteEl) noteEl.textContent = nights.length
     ? `${nights.length} nights · median bed ${clockLabel(medBed)} · wake ${clockLabel(medWake)} · bedtime ±${Math.round(sd(bedH)*60)} min`
     : 'No sleep start/end data in the Sleep tab';
 
   // colour each night on the SHARED quality scale — same key as the scatter beside it
-  const barColor = n => sleepQuality(n.quality, n.score).color + 'cc';
+  const barColor = n => sleepQuality(n.quality, n.score).color;
 
   const labels = nights.map(n => n.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
   const data = nights.map((n,i) => [bedH[i], wakeH[i]]);   // floating bars
@@ -4214,11 +4534,10 @@ function renderSleepRaster(sleepMap) {
   const phone = isPhone();
 
   const opts = {
-    indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false, vdaDense: true,
     plugins: {
       legend: { display: false },
-      tooltip: { backgroundColor:TH().tipBg, borderColor:TH().border, borderWidth:1,
-        titleColor:TH().text, bodyColor:TH().muted,
+      tooltip: {
         callbacks: {
           title: (it) => nights[it[0].dataIndex].date.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),
           label: (it) => { const n = nights[it.dataIndex];
@@ -4233,9 +4552,9 @@ function renderSleepRaster(sleepMap) {
     scales: {
       x: { min: xmin, max: xmax, position: 'top',
         grid: { color:TH().grid },
-        ticks: { color:TH().muted, font:{size:phone?9:11}, stepSize: 2, callback: v => clockLabel(v) } },
+        ticks: { color:TH().muted, stepSize: 2, callback: v => clockLabel(v) } },
       y: { grid: { display:false },
-        ticks: { color:TH().muted, font:{size:phone?8:10}, autoSkip:true, maxTicksLimit: phone?12:24 } },
+        ticks: { color:TH().muted, autoSkip:true, maxTicksLimit: phone?10:16 } },
     },
   };
 
@@ -4285,6 +4604,9 @@ function renderSleepPerf(sleepMap) {
 
   // correlation: does more sleep → higher score?  (x = duration, y = score)
   const reg = linreg(nights.map(n=>n.hours), nights.map(n=>n.score));
+  setTakeaway('tk-perf', reg && Math.abs(reg.r) >= 0.2
+    ? `Each extra hour of sleep came with about ${Math.abs(reg.slope).toFixed(0)} ${reg.slope >= 0 ? 'more' : 'fewer'} score points`
+    : nights.length > 1 ? 'Sleep length and score barely move together in this window' : '');
   const noteEl = document.getElementById('perf-note');
   if (noteEl) {
     if (reg) {
@@ -4298,12 +4620,13 @@ function renderSleepPerf(sleepMap) {
   const latestTime = nights.length ? nights[nights.length - 1].date.getTime() : null;
   // The most recent night is drawn as a big hollow ring so it stands out.
   const isLatest = n => n.date.getTime() === latestTime;
-  const mkPoints = (arr, color) => ({
+  const mkPoints = (arr, color, edge, shape) => ({
     data: arr.map(n => ({ x:n.hours, y:n.score, _n:n })),
+    pointStyle: shape,
     pointRadius:      arr.map(n => isLatest(n) ? 8 : 4),
     pointHoverRadius: arr.map(n => isLatest(n) ? 10 : 7),
     pointBackgroundColor: arr.map(n => isLatest(n) ? 'transparent' : color + 'bb'),
-    pointBorderColor:     arr.map(() => color),
+    pointBorderColor:     arr.map(() => edge),
     pointBorderWidth:     arr.map(n => isLatest(n) ? 2.5 : 1),
   });
   // group by RESOLVED quality → one dataset per band (drives the legend + colour).
@@ -4312,8 +4635,10 @@ function renderSleepPerf(sleepMap) {
   const cats = SLEEP_QUALITY.filter(c => nights.some(n => catOf(n) === c));
   const datasets = cats.map(c => ({
     label: c.key,
-    ...mkPoints(nights.filter(n => catOf(n) === c), c.color),
-    borderColor: c.color, borderWidth:1,
+    ...mkPoints(nights.filter(n => catOf(n) === c), c.color,
+                c.key === 'Poor' ? TH().hiText : c.key === 'Fair' ? TH().data : c.color,
+                c.key === 'Poor' ? 'triangle' : 'circle'),
+    borderColor: c.key === 'Poor' ? TH().hiText : c.color, borderWidth:1,
   }));
 
   // Trail through the last 4 nights, oldest → newest. The quality datasets group by
@@ -4350,10 +4675,10 @@ function renderSleepPerf(sleepMap) {
       return ['Duration: '+n.hours.toFixed(1)+' h', 'Score: '+n.score, 'Quality: '+catOf(n).key]; },
   };
   opts.scales = {
-    x:{ ...darkScale(), title:{display:true, text:'Sleep Duration (h)', color:TH().muted, font:{size:11}},
-        ticks:{ color:TH().muted, font:{size:phone?10:11} } },
-    y:{ ...darkScale(), title:{display:true, text:'Sleep Score', color:TH().muted, font:{size:11}},
-        ticks:{ color:TH().muted, font:{size:phone?10:11} } },
+    x:{ ...darkScale(), type:'linear', title:{display:true, text:'Sleep (h)', color:TH().muted},
+        ticks:{ color:TH().muted } },
+    y:{ ...darkScale(), title:{display:true, text:'Sleep score', color:TH().muted},
+        ticks:{ color:TH().muted } },
   };
 
   const ctx = document.getElementById('perf-chart').getContext('2d');
@@ -4381,11 +4706,11 @@ function switchTab(name) {
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
 
-// ── CHART DEFAULTS (Morandi light theme) ──────────────────────────────────────
+// ── CHART DEFAULTS (VDA grammar is applied on top by _vdaGrammar) ─────────────────────
 function isPhone() { return window.innerWidth <= 600; }
 
 function darkScale(extra) {
-  return { grid:{color:TH().grid}, ticks:{color:TH().muted,font:{size:11}}, border:{color:'transparent'}, ...extra };
+  return { grid:{color:TH().grid}, ticks:{color:TH().muted}, border:{display:false}, ...extra };
 }
 function chartOpts({ stacked=false, yLabel='', yStep } = {}) {
   const phone = isPhone();
@@ -4395,17 +4720,17 @@ function chartOpts({ stacked=false, yLabel='', yStep } = {}) {
       legend: {
         position: phone ? 'bottom' : 'top',
         labels: {
-          color:TH().muted, font:{ size: phone ? 10 : 11 },
+          color:TH().muted,
           usePointStyle:true, pointStyle:'circle',
-          boxWidth: 6, boxHeight: 6, padding: phone ? 10 : 16,
+          boxWidth: 8, boxHeight: 8, padding: phone ? 12 : 16,
         },
       },
-      tooltip: { backgroundColor:TH().tipBg,borderColor:TH().border,borderWidth:1,titleColor:TH().tipTitle,bodyColor:TH().muted },
+      tooltip: {},   // styled by the VDA grammar plugin
     },
     scales: {
-      x: darkScale({ ticks:{ color:TH().muted, font:{size: phone?10:11}, maxRotation: phone?45:0, autoSkip:true, maxTicksLimit: phone?7:12 } }),
-      y: darkScale({ stacked, ticks:{color:TH().muted,font:{size: phone?10:11},...(yStep?{stepSize:yStep}:{})},
-        title: (yLabel && !phone) ? {display:true,text:yLabel,color:TH().muted,font:{size:11}} : undefined }),
+      x: darkScale({ stacked, ticks:{ color:TH().muted, maxRotation: 0, autoSkip:true, maxTicksLimit: phone?5:8 } }),
+      y: darkScale({ stacked, ticks:{color:TH().muted, maxTicksLimit: 6, ...(yStep?{stepSize:yStep}:{})},
+        title: (yLabel && !phone) ? {display:true,text:yLabel,color:TH().muted} : undefined }),
     },
     interaction: { mode:'index', intersect:false },
   };
@@ -4413,7 +4738,7 @@ function chartOpts({ stacked=false, yLabel='', yStep } = {}) {
 
 // ── SAMPLE DATA ───────────────────────────────────────────────────────────────
 function loadSampleData() {
-  setStatus('#c4a86f', 'Loading sample data…');
+  setStatus(TH().ctx2, 'Loading sample data…');
   const sessions = [], sleepMap = {};
   const types = ['road','road','road','road','trail'];
   const rnd = (a,b) => a + Math.random()*(b-a);
@@ -4474,7 +4799,7 @@ function loadSampleData() {
   _rq = [];          // likewise RQ: no made-up 訓練指數
   renderAll(sessions, sleepMap);
   renderLastSync(null);
-  setStatus('#93a77f', `Sample · ${sessions.length} sessions · ${Object.keys(sleepMap).length} sleep nights`);
+  setStatus(TH().data, `Sample · ${sessions.length} sessions · ${Object.keys(sleepMap).length} sleep nights`);
 }
 
 // ── AUTO-SAVE ─────────────────────────────────────────────────────────────────
@@ -4572,7 +4897,7 @@ mountExportButtons();
 
 (function syncThemeUI() {
   const m = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-  if (window.Chart) Chart.defaults.color = TH().muted;
+  if (window.Chart) refreshPalette();
   const mt = document.getElementById('meta-theme-color');
   if (mt) mt.setAttribute('content', TH().bg);
   const btn = document.getElementById('theme-btn');

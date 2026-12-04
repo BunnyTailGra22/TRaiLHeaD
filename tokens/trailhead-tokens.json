@@ -1,80 +1,247 @@
 {
   "$meta": {
     "name": "TRaiLHEAD Design Tokens",
-    "theme": "Morandi · Modern Minimalist (visibility-tuned)",
-    "version": "1.1.0",
-    "description": "Muted Morandi surfaces with deepened, AA-legible marks and grayscale-separated categories."
+    "system": "Visual Design Architecture v1.2 · data track 04A Color Blind",
+    "version": "2.0.0",
+    "description": "Reference copy of the :root / dark tokens in index.html (not loaded at runtime). Roles: data (blue) = the reading, context (grey) = comparison, highlight (orange) = attention. Aliases map component names onto the role tokens."
   },
   "color": {
-    "base": {
-      "bg":     { "value": "#e9e4dc", "description": "Page background — warm greige" },
-      "card":   { "value": "#f9f6f1", "description": "Cards, nav, panels — soft warm off-white" },
-      "card2":  { "value": "#ece6dd", "description": "Secondary fills, pills, tints" },
-      "border": { "value": "#dcd4c8", "description": "Hairline borders" },
-      "text":   { "value": "#453f37", "description": "Primary text — ~10:1 contrast on white" },
-      "muted":  { "value": "#6f675c", "description": "Labels, ticks — ~5.6:1 on white (WCAG AA)" }
+    "neutral": {
+      "text-primary": {
+        "light": "#2E333B",
+        "dark": "#E6E9ED"
+      },
+      "text-secondary": {
+        "light": "#57606C",
+        "dark": "#A3ACB9"
+      },
+      "text-muted": {
+        "light": "#7B848F",
+        "dark": "#A3ACB9"
+      },
+      "text-faint": {
+        "light": "#A3ACB9",
+        "dark": "#A3ACB9"
+      },
+      "border-grid": {
+        "light": "#C8D0D9",
+        "dark": "#57606C"
+      },
+      "surface-page": {
+        "light": "#FFFFFF",
+        "dark": "#2E333B"
+      },
+      "surface-panel": {
+        "light": "#F4F6F8",
+        "dark": "#3A414B"
+      },
+      "tile": {
+        "light": "#F4F6F8",
+        "dark": "#2E333B"
+      },
+      "tile-border": {
+        "light": "transparent",
+        "dark": "#57606C"
+      }
     },
-    "activity": {
-      "road":  { "value": "#5f7d8c", "description": "Road runs — deep teal-blue (primary accent)" },
-      "trail": { "value": "#8a9a5b", "description": "Trail runs — olive-sage" },
-      "y2024": { "value": "#5f7d8c", "description": "2024 — teal-blue (grayscale L~120)" },
-      "y2025": { "value": "#8a9a5b", "description": "2025 — olive-sage (grayscale L~146)" },
-      "y2026": { "value": "#a5602a", "description": "2026 — burnt clay (grayscale L~107)" }
+    "role": {
+      "data": {
+        "light": "#1170AA",
+        "dark": "#5FA2CE"
+      },
+      "ctx-1": {
+        "light": "#57606C",
+        "dark": "#C8D0D9"
+      },
+      "ctx-2": {
+        "light": "#7B848F",
+        "dark": "#A3ACB9"
+      },
+      "series-5": {
+        "light": "#5FA2CE",
+        "dark": "#A3CCE9"
+      },
+      "data-light": {
+        "light": "#A3CCE9",
+        "dark": "#1170AA"
+      },
+      "hi-fill": {
+        "light": "#FC7D0B"
+      },
+      "hi-text": {
+        "light": "#C85200",
+        "dark": "#FC7D0B"
+      },
+      "on-data": {
+        "light": "#FFFFFF",
+        "dark": "#2E333B"
+      }
     },
-    "biometric": {
-      "hrv":    { "value": "#9c8196", "description": "HRV — mauve" },
-      "sleep":  { "value": "#6f97a6", "description": "Sleep — powder blue" },
-      "spo2":   { "value": "#7f9d78", "description": "SpO2 — sage" },
-      "rhr":    { "value": "#b3746e", "description": "Resting HR — dusty rose" },
-      "weight": { "value": "#b39555", "description": "Weight — ochre" },
-      "bb":     { "value": "#bd9a4f", "description": "Body Battery — gold" },
-      "vo2":    { "value": "#4f7396", "description": "VO₂ Max overlay on both load charts — steel blue, off the load palette (dark #8fb0d2)" }
+    "wash": {
+      "band": {
+        "light": "rgba(163,172,185,0.24)",
+        "dark": "rgba(163,172,185,0.16)"
+      },
+      "shade-recovery": {
+        "light": "rgba(17,112,170,0.08)",
+        "dark": "rgba(95,162,206,0.12)"
+      },
+      "shade-strained": {
+        "light": "rgba(252,125,11,0.14)",
+        "dark": "rgba(252,125,11,0.18)"
+      },
+      "shade-fatigue": {
+        "light": "rgba(252,125,11,0.10)",
+        "dark": "rgba(252,125,11,0.12)"
+      }
     },
-    "status": {
-      "green":  { "value": "#7f9d78", "description": "Success / positive" },
-      "yellow": { "value": "#bd9a4f", "description": "Loading / warning" },
-      "red":    { "value": "#b3746e", "description": "Error / negative" }
+    "sleepQuality": {
+      "sq-excellent": {
+        "light": "#0B3A57",
+        "dark": "#E3EEF7"
+      },
+      "sq-good": {
+        "light": "#1170AA",
+        "dark": "#A3CCE9"
+      },
+      "sq-fair": {
+        "light": "#5FA2CE",
+        "dark": "#5FA2CE"
+      },
+      "sq-poor": {
+        "light": "#FC7D0B",
+        "dark": "#FC7D0B"
+      }
     },
-    "chart": {
-      "grid":         { "value": "rgba(79,72,63,0.08)", "description": "Faint warm gridlines" },
-      "tick":         { "value": "#6f675c" },
-      "legend":       { "value": "#6b6358" },
-      "tooltipBg":    { "value": "#ffffff" },
-      "tooltipBorder":{ "value": "#dcd4c8" }
+    "categorical": {
+      "cat-1": {
+        "light": "#1170AA",
+        "dark": "#5FA2CE"
+      },
+      "cat-2": {
+        "light": "#FC7D0B",
+        "dark": "#FC7D0B"
+      },
+      "cat-3": {
+        "light": "#A3ACB9",
+        "dark": "#A3ACB9"
+      },
+      "cat-4": {
+        "light": "#57606C",
+        "dark": "#C8D0D9"
+      },
+      "cat-5": {
+        "light": "#5FA2CE",
+        "dark": "#A3CCE9"
+      }
     },
-    "tint": {
-      "2024": { "value": "rgba(95,125,140,0.15)",  "description": "2024 pill active tint" },
-      "2025": { "value": "rgba(138,154,91,0.15)",  "description": "2025 pill active tint" },
-      "2026": { "value": "rgba(165,96,42,0.15)",   "description": "2026 pill active tint" },
-      "hrv":  { "value": "rgba(156,129,150,0.15)", "description": "HRV / range-pill active tint" }
+    "alias": {
+      "bg": {
+        "light": "var(--surface-page)"
+      },
+      "card": {
+        "light": "var(--surface-page)"
+      },
+      "card2": {
+        "light": "var(--surface-panel)"
+      },
+      "border": {
+        "light": "var(--border-grid)"
+      },
+      "text": {
+        "light": "var(--text-primary)"
+      },
+      "muted": {
+        "light": "var(--text-secondary)"
+      },
+      "grid": {
+        "light": "var(--border-grid)"
+      },
+      "tip-bg": {
+        "light": "var(--surface-panel)"
+      },
+      "road": {
+        "light": "var(--ctx-2)"
+      },
+      "trail": {
+        "light": "var(--data)"
+      },
+      "hrvrhr-hrv": {
+        "light": "var(--data)"
+      },
+      "hrvrhr-rhr": {
+        "light": "var(--ctx-1)"
+      },
+      "load-ep": {
+        "light": "var(--data)"
+      },
+      "load-garmin": {
+        "light": "var(--ctx-1)"
+      },
+      "load-rq": {
+        "light": "var(--ctx-2)"
+      },
+      "hrv": {
+        "light": "var(--data)"
+      },
+      "sleep": {
+        "light": "var(--data)"
+      },
+      "weight": {
+        "light": "var(--data)"
+      },
+      "spo2": {
+        "light": "var(--ctx-2)"
+      },
+      "rhr": {
+        "light": "var(--ctx-1)"
+      },
+      "bb": {
+        "light": "var(--ctx-1)"
+      },
+      "resp": {
+        "light": "var(--series-5)"
+      },
+      "vo2": {
+        "light": "var(--ctx-1)"
+      },
+      "red": {
+        "light": "var(--hi-text)"
+      },
+      "yellow": {
+        "light": "var(--hi-fill)"
+      },
+      "green": {
+        "light": "var(--data)"
+      }
     }
   },
   "font": {
-    "family": {
-      "value": "-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif",
-      "description": "System font stack (UI and charts)"
-    },
-    "size": {
-      "base":    { "value": "13px" },
-      "label":   { "value": "10px", "description": "Uppercase labels" },
-      "small":   { "value": "11px" },
-      "value":   { "value": "28px", "description": "Summary card figures" },
-      "valueSm": { "value": "22px", "description": "Bio-stat figures" }
-    },
-    "weight": {
-      "regular":  { "value": 400 },
-      "semibold": { "value": 600 },
-      "bold":     { "value": 700 }
-    }
+    "text": "\"Segoe UI\", Inter, \"Noto Sans TC\", \"Noto Sans CJK TC\", system-ui, sans-serif",
+    "mono": "\"Roboto Mono\", \"Noto Sans Mono CJK TC\", \"DejaVu Sans Mono\", ui-monospace, monospace"
+  },
+  "typeScale": {
+    "headline": "1.833rem",
+    "subtitle": "1.25rem",
+    "panelTitle": "1.2rem",
+    "kpi": "3rem",
+    "stat": "2.25rem",
+    "label": "1rem",
+    "floor": "0.8rem"
   },
   "radius": {
-    "card":  { "value": "14px" },
-    "stat":  { "value": "8px" },
-    "pill":  { "value": "20px" },
-    "input": { "value": "5px" }
+    "card": "8px",
+    "tile": "8px",
+    "chip": "4px",
+    "input": "4px",
+    "tooltip": "4px",
+    "swatch": "2px"
   },
-  "border": {
-    "width":    { "value": "1px" },
-    "hairline": { "value": "1px solid #dcd4c8" }
+  "space": {
+    "xs": "4px",
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "24px"
   }
 }
