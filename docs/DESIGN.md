@@ -65,7 +65,7 @@ renderers for the visible tab.
 | Training Load ratio chart | EP, solid | Garmin `ctx-1` dashed · RQ `ctx-2` dotted | — |
 | Load dots (all three models) | in range ● | not scored, band, chronic, references | under ▼ · over ▲ · past 1.5× ▲ with `--hi-text` edge |
 | Load tiles / verdict | in-range value | — | out-of-range tile: orange border, value, glyph |
-| HRV vs Resting HR | HRV, solid, ● | RHR `ctx-1`, dashed, ■ | fatigue night: wash + HRV ▼ / RHR ▲ |
+| HRV vs Resting HR | HRV 7-d mean, solid | RHR 7-d mean `ctx-1`, dashed | fatigue night: wash (+ HRV ▼ / RHR ▲ when the nightly dots are shown) |
 | Body composition | first metric | second metric `ctx-1`, dashed | — |
 | Weekly table | — | — | peak week: orange value + `peak` tag |
 
@@ -125,6 +125,11 @@ shape, so the reading survives greyscale and colour-vision deficiency.
 
 The tracker's **★** for 異常反彈 stays: a rebound is an event, not a position on the
 scale.
+
+On **HRV vs Resting HR** the nightly dots (HRV ● · RHR ■) are **hidden by default**: the
+two 7-day means and the fatigue washes carry the reading, and 112 dots on one plot were
+noise. They are Chart.js legend entries, struck through until clicked; the choice is kept
+in `_hrvRhrNightly`, so it survives scope changes and theme flips.
 
 **Nightly series are dots, not lines.** A connecting line implies continuity the data does
 not have. Lines are for continuous or smoothed series such as 7-day means, 30-day
@@ -208,7 +213,7 @@ Legends are a last resort, so the order of preference is:
    sleep consistency and the load key (band · spike line · Garmin washes).
 3. **Chart.js legend**, only where a series toggle is useful: the model charts'
    optional overlays (chronic, VO₂ Max, HRV Status), Sleep duration → score, and HRV vs
-   RHR. Its boxes are 8px with point style, in text-secondary.
+   RHR (whose nightly dots start hidden). Its boxes are 8px with point style, in text-secondary.
 
 Side-by-side legends must agree in colour, label and order. The sleep pair shares
 Excellent → Good → Fair → Poor.
@@ -321,3 +326,10 @@ on a 4px grid: 4 / 8 / 12 / 16 / 24.
   It is used only for filled marks that also carry a shape, never for text.
 - **Course heatmap** is a static PNG made outside this system. Its viridis-style ramp is
   left as authored.
+
+## Sample data
+
+**Load sample data** (Config) fills every card except Garmin and RQ load, which are
+never faked. Nights carry bed and wake times (bed ~22:00–23:40, later on Fri/Sat) and a
+sleep score that rises with sleep length. A weekly weigh-in feeds Body composition, with
+about one week in six skipped.
