@@ -44,9 +44,8 @@ same render path as real data.
 | | |
 |---|---|
 | Cumulative EP | Monthly EP, road vs trail |
-| 7-Day Acute EP (full width) | |
-| Garmin 7-Day Acute Load (full width) | |
-| RQ 7-Day Acute 訓練指數 (full width) | |
+| Training Load — a ratio tile per model, a verdict, and all three ratios on one chart (full width) | |
+| Training Load detail — 7-Day Acute EP · Garmin 7-Day Acute Load · RQ 7-Day Acute 訓練指數, one tab at a time (full width) | |
 | Recent 8 Weeks load table (full width) | |
 | Distribution by Category | 專項訓練 Seasonality — EPH by season on the 劍 / 劍中劍 courses |
 | 專項訓練 Long Runs — every session over 20 km | Course Heatmap — Slope % vs. EP, a static reference figure |
@@ -74,18 +73,29 @@ Two metrics carry most of the weight:
   spans 0.8–1.2× chronic; the Chronic EP line itself is an overlay, hidden by default. The two curves are computed independently, so the ratio is a
   genuine comparison against preparation — though being a ratio it stays scale-free and
   still cannot judge progression.
-- **Garmin 7-Day Acute Load** is the second opinion, in the row below it — Garmin's own Acute Load
-  against a grey **Chronic band** (Garmin's Chronic Load × 0.8–1.5, i.e. Load Ratio
-  0.8–1.5 — wider than 7-Day Acute EP's 0.8–1.2, its top edge at the red threshold).
+- **Garmin 7-Day Acute Load** is the second opinion — Garmin's own Acute Load against a grey
+  **Chronic band** (Garmin's Chronic Load × 0.8–1.2, i.e. Load Ratio 0.8–1.2).
+- **RQ 7-Day Acute 訓練指數** is the third — Running Quotient's per-activity 訓練指數 through
+  the same model as 7-Day Acute EP.
 
-Both charts colour each dot by that day's ratio the same way — green 0.8–1.2×, orange under
-0.8× or over 1.2×, red over 1.5×, all one size in a view (smaller in the 1-year view) —
-with every reference line grey. Neither
-card carries a static key: the zones and Garmin's washes are in the ⓘ panel and tooltip. On both, the chronic line (**Chronic EP** / **Chronic Load**), **VO₂ Max** and **HRV Status** are
-legend entries like Acute and the Chronic band — hidden (struck through) by default, a click shows them — the scope runs from 4 wk to 1 year, and an ⓘ beside the title
-explains the model. Both shade Garmin's own Recovery and Strained
-stretches behind the curves, so a bad patch lines up across the two models at a glance.
-See [docs/DESIGN.md](docs/DESIGN.md).
+The three sit in one **Training Load** section, read through the number they share, Load
+Ratio (ACWR) = Acute ÷ Chronic. Its first card has a **tile per model** (today's ratio, its
+zone in words and a glyph, acute and chronic, and how fresh that source is — flagged when
+the Activities sheet already has a run the source hasn't scored), a one-line **verdict**
+("2 of 3 in range. ↑ Garmin over 1.2× at 1.31×…"), and the **three ratios on one axis** —
+told apart by line style as well as colour — over the 0.8–1.2× band and under a dashed 1.5×
+line. The second card shows **one model at a time**, by tab, in its own units. One scope
+(4 wk to 1 year) drives both cards; pointing at a day on either chart marks the same day on
+the other. A model whose sheet is missing drops out of the tiles, the ratio chart and the tabs.
+
+All three model charts colour each dot by that day's ratio the same way — green 0.8–1.2×,
+orange under 0.8× or over 1.2×, red over 1.5×, all one size in a view (smaller in the 1-year
+view) — over the same grey 0.8–1.2× band, with a red dashed line at chronic × 1.5. On each,
+the chronic line (**Chronic EP** / **Chronic Load** / **Chronic 訓練指數**), **VO₂ Max** and
+**HRV Status** are legend entries like Acute and the Chronic band — hidden (struck through)
+by default, a click shows them. All shade Garmin's own Recovery and Strained stretches
+behind the curves, so a bad patch lines up across the models at a glance. One ⓘ on the
+section explains all three. See [docs/DESIGN.md](docs/DESIGN.md).
 
 Nothing on the tab judges *progression*, only spike risk: a scale-free ratio structurally
 can't. The level and slope that would are worked out in

@@ -27,6 +27,60 @@ type string contains `trail`, otherwise `road`.
 
 ## Training tab
 
+### Training Load — Acute ÷ Chronic
+
+Rows 2–3 of the tab. The three load models — **7-Day Acute EP**, **Garmin 7-Day Acute
+Load** and **RQ 7-Day Acute 訓練指數**, each specified below — read through the one number
+they share, Load Ratio (ACWR) = Acute ÷ Chronic. Two cards:
+
+**Card 1 — summary and ratio chart.**
+
+- **Tiles**, one per model with data. Each gives today's ratio (two decimals, `×`), its zone
+  in words with a glyph (✓ In range · ↑ Over 1.2× · ↓ Under 0.8× · ⚠ Over 1.5×) in the zone
+  colour, acute and chronic in the model's unit, and how fresh the source is. "Today" is
+  the grid's last day (`loadGridEnd()`) for EP and RQ, whose models run to today, and the
+  latest reported day for Garmin. The freshness line reads `latest activity <day>` (EP,
+  RQ) or `as of <day>` (Garmin), and adds `· a newer run is not in yet`, in orange, when
+  the Activities sheet already has a later session than that source. A tile out of range
+  takes a light tint of its zone colour. Tiles reflow to two or one across when a model
+  is missing, and stack one per row on a phone.
+- **Verdict** — one line: how many scored models are in range, then the others worst
+  first, then whether any is past 1.5×:
+  `2 of 3 in range. ↑ Garmin over 1.2× at 1.31×; no model past 1.5×.` With all in range:
+  `All 3 in range.` (`Both in range.` with two, `In range.` with one). A model with no
+  chronic yet is left out of the count.
+- **Ratio chart** — the three ratios on one axis (`Acute ÷ Chronic`, ticks `1.0×`), over
+  the grey 0.8–1.2× band, under a red dashed line at 1.5×, with Garmin's Recovery /
+  Strained washes behind. Lines, no dots: EP `--text` solid, Garmin `--road` dashed `[7,4]`,
+  RQ `--hrv` dotted `[2,3]`, keyed in an HTML row with drawn line samples (no Chart.js
+  legend). The axis spans at least 0.6–1.6× and widens to the data in view. Tooltip: each
+  model's ratio and zone, plus Garmin's status that day. EP and RQ ratios come from
+  `computeAcuteChronic` over full history; Garmin's is recomputed as Acute / Chronic.
+
+**Card 2 — model detail.** Tabs (`.load-tab`, a `tablist`; arrow keys move) pick one model;
+its chart, as specified below, is the only one drawn. A model with no data has no tab, and
+if it was open the first available one opens instead.
+
+**Shared behaviour.**
+
+- **One scope** — 4 wk / 8 wk / 13 wk / 1 year (`#load-scope-pills`, default 8 wk),
+  `_loadDays` = 28 / 56 / 91 / 365, drives the ratio chart and the model chart alike. Every
+  model is computed over full history and sliced, so the scope only pans.
+- **Same dates, same x.** Both charts span the last `_loadDays` local days ending on
+  `loadGridEnd()`. Their left axes are padded to one width (`alignLoadAxis`) and their
+  right edges levelled after every draw (`alignLoadCharts`: whichever plot reaches further
+  right gets right padding, iterated because Chart.js takes the larger of the padding and
+  the x axis's label overhang), so a date sits at the same x on both — also while a model
+  chart shows its VO₂ axis.
+- **Linked hover** — pointing at a day on either chart sets the same day active on the
+  other: its dots, its tooltip and a dashed crosshair (`_loadCrosshair`). Charts carry their
+  date keys (`$loadKeys`) and are matched by key, never by index (`_loadLink`). Leaving the
+  chart clears both.
+- **One ⓘ** for the section (`#load-info`): the shared zones, band, spike line, washes and
+  "as of" meaning once, then each model's definition — EP's and Garmin's in the owner's
+  own words — then the overlays.
+- **PNG export** on card 2 exports the chart on show, titled with its tab name.
+
 ### 7-Day Acute EP
 
 *Formerly "Progressive Overload — Acute EP for Stimulation".*
@@ -40,7 +94,7 @@ Both curves are computed from that daily series **independently**. Chronic is no
 from acute, so the ratio compares current load against an independent measure of
 preparation.
 
-An **ⓘ** beside the title carries the owner's definition verbatim, followed by a definition
+The section's **ⓘ** carries the owner's definition verbatim, followed by a definition
 of every mark built from the same constants the chart draws with.
 
 **Acute EP** — exponential decay applied to past workouts. A workout logged today
@@ -105,20 +159,21 @@ band gives it by position, and the tooltip names the zone. The zones come
 from `loadZones()`, the same builder Garmin 7-Day Acute Load uses, so colours, size and
 wording are identical across the pair — only the thresholds are each chart's own constants.
 
-The card carries **no static key**, like Garmin 7-Day Acute Load below it. The zones and
-the Recovery / Strained washes are defined in the ⓘ panel and named in the tooltip; the row
-under the header holds only the HRV key, while that overlay is showing.
+The chart carries **no static key**, like the other two model charts. The zones and the
+Recovery / Strained washes are defined in the section's ⓘ panel and named in the tooltip;
+the row above the plot holds only the HRV key, while that overlay is showing.
 
 **Drawn reference.** The shaded Chronic band, `0.8 × chronic` to `1.2 × chronic`
 (`ACWR_LO` → `ACWR_HI`), is the only reference drawn by default. It is exactly the green
 range: orange dots sit just outside it on either side, red ones past 1.5×. It rides with chronic, so every question the chart asks is
-"relative to your own recent preparation", never against a fixed target. There is no rule
-at 1.5×: the red dots carry that threshold on their own, as on Garmin 7-Day Acute Load.
-Chronic itself is a dashed grey line, but only as an **overlay** (below). Both use
-`spanGaps:false`, so nothing is drawn across the first 28 days.
+"relative to your own recent preparation", never against a fixed target. A thin red dashed
+**spike line** at `1.5 × chronic` (`ACWR_SPIKE`, `spikeLine()`) marks where red begins,
+as on the other two model charts; it is not in the tooltip. Chronic itself is a dashed grey
+line, but only as an **overlay** (below). All use `spanGaps:false`, so nothing is drawn
+across the first 28 days.
 
-**Header note** — `ACWR 1.15 — In range · acute 88 · chronic 77 EP/wk (28 d EWMA)`. The
-ratio leads because it *is* the reading.
+**Reading** — the ratio, zone, acute and chronic for today are on the section's EP tile
+(see Training Load above), not in a header note.
 
 **Tooltip** — Acute EP, Chronic EP, ACWR to two decimals, the band in EP/wk for that day,
 the zone (✓ in range, inside the band · ↑ 1.2–1.5×, above it · ↓ under 0.8×, below it · ⚠ over 1.5× chronic), and the Garmin status if
@@ -134,7 +189,7 @@ section for how the legend toggles them):
 | HRV Status | as on Garmin 7-Day Acute Load |
 
 The Chronic EP toggle shows or hides the line only — the band is drawn from chronic either
-way, and the header note and tooltip always give its value. It hides itself until 28 days
+way, and the tile and tooltip always give its value. It hides itself until 28 days
 of history exist. VO₂ Max and HRV Status are drawn by the same shared code as on Garmin
 7-Day Acute Load (see that section for sources, scales and constants). Each chart keeps its
 own on/off state. Both are joined onto the EP grid **by date key**, like the
@@ -143,11 +198,11 @@ leave earlier days empty rather than guessing. The VO₂ Max pill hides itself w
 TrainingLoad tab; the HRV Status pill without an HRV column in Sleep.
 
 **Palette note.** Green, orange and red are the shared load constants `LOAD_IN`,
-`LOAD_ORANGE` and `LOAD_RED`, the same as on Garmin 7-Day Acute Load below it. Orange and
+`LOAD_ORANGE` and `LOAD_RED`, the same as on Garmin 7-Day Acute Load and RQ. Orange and
 red are the DESIGN heat ramp's own `#c08552` and `#ab5a52`, not new hues. See DESIGN.md.
 
 **Garmin Recovery / Strained** are painted as vertical washes behind the curves, the same
-`_loadStatusBands` plugin and the same colours as on Garmin 7-Day Acute Load below it — so a bad
+`_loadStatusBands` plugin and the same colours as on Garmin 7-Day Acute Load and the ratio chart — so a bad
 stretch lines up visually across both models.
 
 They are joined **by date key, not by index**: this series starts with the first activity
@@ -157,8 +212,8 @@ meaningless. Days with no TrainingLoad row simply carry no band. The key is buil
 sheet's date strings parse as UTC — comparing `Date` objects directly slips a day in any
 timezone behind UTC.
 
-**View scope** — 4 wk / 8 wk / 13 wk / 1 year pills, i.e. the last 28 / 56 / 91 / 365 days
-(default 8 wk), pan the x-axis only. Acute and
+**View scope** — the section's shared 4 wk / 8 wk / 13 wk / 1 year pills, i.e. the last
+28 / 56 / 91 / 365 days (default 8 wk), pan the x-axis only. Acute and
 chronic are computed over full history and then sliced, so the curves themselves never
 change with the scope; only how much of them you see does.
 
@@ -185,10 +240,10 @@ carries information on its own.
 ### Garmin 7-Day Acute Load
 
 Garmin's own `Acute Load` (its 7-day exponentially weighted load) against Garmin's own
-`Chronic Load`. Nothing is derived from EP here — this is the second opinion, in the
-row below 7-Day Acute EP.
+`Chronic Load`. Nothing is derived from EP here — this is the second opinion, on the
+Garmin tab of the Training Load detail card.
 
-An **ⓘ** beside the title carries the owner's description of the model verbatim — Acute
+The section's **ⓘ** carries the owner's description of the model verbatim — Acute
 Load as the short-term fatigue indicator, built on EPOC and an exponentially weighted
 moving average, and Load Ratio (ACWR) = Acute Load / Chronic Load comparing ~7 days of
 fatigue against ~28 days of fitness — followed by a definition of every mark, built from
@@ -198,20 +253,22 @@ the same constants the chart draws with.
 
 ```
 GARMIN_BAND_LO  = 0.8
-GARMIN_BAND_HI  = 1.2                          green / orange edge, not the band's top
-GARMIN_BAND_TOP = GARMIN_RED_OVER = 1.5
-band = Chronic × 0.8  →  Chronic × 1.5        ⇔  Load Ratio (Acute / Chronic) 0.8–1.5
+GARMIN_BAND_HI  = 1.2                          green / orange edge
+GARMIN_BAND_TOP = GARMIN_BAND_HI = 1.2
+band = Chronic × 0.8  →  Chronic × 1.2        ⇔  Load Ratio (Acute / Chronic) 0.8–1.2
+spike line = Chronic × GARMIN_RED_OVER (1.5)
 ```
 
 Garmin's acute and chronic share one unit, so the band goes straight onto the acute axis —
 no ×7 rescale, which 7-Day Acute EP needs only because its chronic is a per-day EWMA.
 
-**The two bands differ on purpose.** This one runs 0.8–1.5: its top edge is the red
-threshold, green dots are the narrower 0.8–1.2 inside it, and the 1.2–1.5 orange dots sit
-in its upper part. 7-Day Acute EP's band is 0.8–1.2, exactly its green range. The dot
-zones themselves are identical on both (`loadZones`); only the band's top edge
-(`loadZones`' `top` argument) and the tooltip wording that depends on it differ. Same grey fill and invisible-upper-bound construction as the Chronic band on
-7-Day Acute EP, and a row with no Chronic Load leaves a gap rather than a guessed band.
+**The band matches the other two.** It runs 0.8–1.2, exactly the green range, as on 7-Day
+Acute EP and RQ, so one grey band means one thing on all three; the red threshold is the
+dashed spike line at 1.5×. (Until 2026-12 this band ran 0.8–1.5, its top edge at the red
+threshold; it was matched when the three models were brought into one section.) The dot
+zones are built by the same `loadZones`. Same grey fill and invisible-upper-bound
+construction as the Chronic band on 7-Day Acute EP, and a row with no Chronic Load leaves a
+gap rather than a guessed band.
 
 **Dot colour — the day's Load Ratio:**
 
@@ -236,20 +293,19 @@ dashboard's existing orange and red (HRV Unbalanced and Low), so they mean "drif
 "alarm" here as well. Green and orange share a lightness, so in / out of range is also
 read from the dot's position against the grey band, and the tooltip names the zone.
 
-The card carries **no static key**. The zones and the Recovery / Strained washes are
-defined in the ⓘ panel and named in the tooltip; the row under the header holds only the
-overlay toggles, plus the HRV key while that overlay is on.
+The chart carries **no static key**. The zones and the Recovery / Strained washes are
+defined in the section's ⓘ panel and named in the tooltip; the row above the plot holds
+only the HRV key while that overlay is on.
 
 The ratio is recomputed as `Acute / Chronic`, not read from the sheet's `Load Ratio`
 column: Garmin **truncates** that to one decimal (308 of 313 rows match a floor, 158 a
 round), so a 1.29 day would read "1.2" — green — while its ratio is past the 1.2× edge.
 
-**Header note** — `ACWR 0.83 — In range · acute 477 (7d) · chronic 575 (28d)`, for the
-latest row, in the same order as the 7-Day Acute EP note above it; `chronic n/a`
-when that row has no Chronic Load.
+**Reading** — today's ratio, zone, acute and chronic are on the section's Garmin tile,
+for the latest day Garmin has reported (`as of <day>`).
 
 **Tooltip** — Acute Load, Chronic (28d), Load Ratio (ACWR) to two decimals, the band's
-range for that day, the zone (✓ in range · ↑ 1.2–1.5×, upper part of the band · ↓ under 0.8×, below it · ⚠ over 1.5× chronic, above it) and
+range for that day, the zone (✓ in range, inside the band · ↑ 1.2–1.5×, above it · ↓ under 0.8×, below it · ⚠ over 1.5× chronic, above the band) and
 Garmin's Training Status; VO₂ Max and HRV Status join it while their overlays are on.
 
 Garmin's Recovery and Strained stretches are painted as vertical washes behind the line by
@@ -257,15 +313,14 @@ the `_loadStatusBands` plugin — Chart.js has no band primitive on a category a
 are passed as **plugin options**, not hung off the config object: Chart.js wraps that in
 its own `Config`, so a stray property on it never reaches the chart.
 
-**View scope** — 4 wk / 8 wk / 13 wk / 1 year pills (default 8 wk), panning the x-axis only.
+**View scope** — the section's shared pills (default 8 wk), panning the x-axis only.
 The axis is **the same calendar days as 7-Day Acute EP**: the last 28 / 56 / 91 / 365 local
 days ending where the EP grid ends (`loadGridEnd()` — today, or a later-dated session), not
 the last N sheet rows. TrainingLoad rows join onto it by date key; a day with no row is an
 empty slot, so the line gaps there. At 1 year that means the first weeks are empty until
-the tab's 2026-01 start, and today's slot is empty until the sync lands. The header note
-reads the latest day Garmin has reported. Both charts also pad their left axis to one width
-(`alignLoadAxis`), so a date sits at the same x on both and the Recovery / Strained washes
-line up vertically across the pair.
+the tab's 2026-01 start, and today's slot is empty until the sync lands. The tile reads
+the latest day Garmin has reported. Alignment with the ratio chart above is the section's
+(`alignLoadAxis`, `alignLoadCharts`), so the Recovery / Strained washes line up vertically.
 
 **Overlays** — three **legend entries**, styled and toggled like Acute Load and the Chronic
 band: hidden (struck through) by default, a click shows or hides one. Unlike those two, an
@@ -276,12 +331,12 @@ overlay with no data anywhere in history gets no legend entry. VO₂ Max and HRV
 key; each chart keeps its own on/off state. Legend order: Acute · chronic line · VO₂ Max ·
 HRV Status · band. Chronic Load is this chart's own, passed to
 `loadOverlays` as `own` exactly as 7-Day Acute EP passes its Chronic EP: the toggle shows
-or hides the line only — the band is drawn from Chronic Load either way, and the header
-note and tooltip always give its value.
+or hides the line only — the band is drawn from Chronic Load either way, and the tile and
+tooltip always give its value.
 
 | Overlay | Source | Drawn as |
 |---|---|---|
-| Chronic Load | TrainingLoad `Chronic Load` | dashed grey `#9d9488` line `[4,3]`, no points, styled like Chronic EP on the chart above; the band's 1.0× middle |
+| Chronic Load | TrainingLoad `Chronic Load` | dashed grey `#9d9488` line `[4,3]`, no points, styled like Chronic EP; the band's 1.0× middle |
 | VO₂ Max | TrainingLoad `VO₂ Max` (`VO2 Max` accepted) | stepped line, `--vo2` steel blue, right axis in ml/kg/min; latest value in the legend |
 | HRV Status | Sleep `HRV Status`, joined on the date key | strip of status markers along the top, HRV Status chart's shapes and colours |
 
