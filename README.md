@@ -83,7 +83,7 @@ Ratio (ACWR) = Acute ÷ Chronic. Its first card has a **tile per model** (today'
 zone in words and a glyph, acute and chronic, and how fresh that source is — flagged when
 the Activities sheet already has a run the source hasn't scored), a one-line **verdict**
 ("2 of 3 in range. ↑ Garmin over 1.2× at 1.31×…"), and the **three ratios on one axis** —
-told apart by line style as well as colour — over the 0.8–1.2× band and under a dashed 1.5×
+one solid line each in its own colour, dark to light — over the 0.8–1.2× band and under a dashed 1.5×
 line. The second card shows **one model at a time**, by tab, in its own units. One scope
 (4 wk to 1 year) drives both cards; pointing at a day on either chart marks the same day on
 the other. A model whose sheet is missing drops out of the tiles, the ratio chart and the tabs.

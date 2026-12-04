@@ -51,9 +51,9 @@ they share, Load Ratio (ACWR) = Acute ÷ Chronic. Two cards:
   chronic yet is left out of the count.
 - **Ratio chart** — the three ratios on one axis (`Acute ÷ Chronic`, ticks `1.0×`), over
   the grey 0.8–1.2× band, under a red dashed line at 1.5×, with Garmin's Recovery /
-  Strained washes behind. Lines, no dots: EP `--text` solid, Garmin `--road` dashed `[7,4]`,
-  RQ `--hrv` dotted `[2,3]`, keyed in an HTML row with drawn line samples (no Chart.js
-  legend). The axis spans at least 0.6–1.6× and widens to the data in view. Tooltip: each
+  Strained washes behind. Solid lines, no dots, 2.25px: EP `--load-ep`, Garmin
+  `--load-garmin`, RQ `--load-rq` (see DESIGN.md), keyed in an HTML row with drawn line
+  samples (no Chart.js legend). The axis spans at least 0.6–1.6× and widens to the data in view. Tooltip: each
   model's ratio and zone, plus Garmin's status that day. EP and RQ ratios come from
   `computeAcuteChronic` over full history; Garmin's is recomputed as Acute / Chronic.
 

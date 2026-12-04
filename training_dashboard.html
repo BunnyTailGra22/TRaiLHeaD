@@ -38,6 +38,10 @@
   --rhr: #b3746e; --bb: #bd9a4f; --resp: #7e8aa2;
   --red: #b3746e; --yellow: #bd9a4f; --green: #7f9d78;
   --vo2: #4f7396;                      /* VO₂ Max overlay — its own hue, off the load palette */
+  /* Training Load ratio chart: one solid line per model. Off the zone hues (green /
+     orange / red) and stepped in lightness (dark → mid → light), so the three also
+     separate in greyscale. */
+  --load-ep: #453f37; --load-garmin: #3f6f99; --load-rq: #b07aa6;
 }
 
 /* ── Dark theme ───────────────────────────────────────────────────────────────
@@ -61,6 +65,7 @@ html[data-theme="dark"] {
   --rhr: #d08f88; --bb: #d7b465; --resp: #98a5bf;
   --red: #d08f88; --yellow: #d7b465; --green: #9bbb93;
   --vo2: #8fb0d2;
+  --load-ep: #ece6dd; --load-garmin: #7fa8d6; --load-rq: #a8789f;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { max-width: 100%; overflow-x: hidden; }
@@ -550,7 +555,7 @@ main { padding: 20px 24px; }
     </div>
     <div class="load-tiles" id="load-tiles"></div>
     <div class="load-verdict" id="load-verdict"></div>
-    <!-- Line styles as well as colours, so the three models never rely on hue alone. -->
+    <!-- One solid line per model, by colour; the key names each. -->
     <div class="shape-key load-key" id="load-key"></div>
     <div class="chart-box" id="ratio-box"><canvas id="ratio-chart"></canvas></div>
   </div>
@@ -892,7 +897,7 @@ const TH = () => {
            tipBg:v('--tip-bg'), tipTitle:v('--tip-title'), vo2:v('--vo2'),
            recovery:v('--shade-recovery'), strained:v('--shade-strained'),
            fatigue:v('--shade-fatigue'), hrvLine:v('--hrvrhr-hrv'), rhrLine:v('--hrvrhr-rhr'),
-           road:v('--road'), mauve:v('--hrv') };
+           loadEp:v('--load-ep'), loadGarmin:v('--load-garmin'), loadRq:v('--load-rq') };
 };
 const rgba = (hex, a) => {
   const h = String(hex).trim().replace('#','');
@@ -2496,17 +2501,19 @@ function renderRQ() {
 // picked by tab. A model with no data (no TrainingLoad tab, no RQ sheet) drops out of
 // the tiles, the ratio chart and the tabs alike.
 //
-// Line hue AND dash tell the three apart on the ratio chart, so none relies on colour
-// alone; none uses a zone colour (green / orange / red), which there means a zone.
+// On the ratio chart the three are solid lines, told apart by colour (--load-ep /
+// --load-garmin / --load-rq), which also step in lightness so they separate in greyscale;
+// the key row and the tooltip name each. None uses a zone colour (green / orange / red),
+// which there means a zone.
 const LOAD_MODELS = [
   { id: 'ep',     name: '7-Day Acute EP',          short: 'EP',     unit: 'EP/wk',
-    hue: () => TH().text,  dash: [],     css: 'solid',
+    hue: () => TH().loadEp,
     zone: r => acwrZone(r),  render: () => renderRollingChart(_sessions), chart: () => _rollingChart },
   { id: 'garmin', name: 'Garmin 7-Day Acute Load', short: 'Garmin', unit: '',
-    hue: () => TH().road,  dash: [7, 4], css: 'dashed',
+    hue: () => TH().loadGarmin,
     zone: r => garminZone(r), render: () => renderGarminLoad(),           chart: () => _garminLoadChart },
   { id: 'rq',     name: 'RQ 7-Day Acute 訓練指數',   short: 'RQ',     unit: '/wk',
-    hue: () => TH().mauve, dash: [2, 3], css: 'dotted',
+    hue: () => TH().loadRq,
     zone: r => acwrZone(r),  render: () => renderRQ(),                    chart: () => _rqChart },
 ];
 const ZONE_GLYPH = { in: '✓', above: '↑', below: '↓', red: '⚠' };
@@ -2618,7 +2625,7 @@ function renderLoadKey(models) {
   if (!el) return;
   const t = TH();
   el.innerHTML = models.map(m =>
-      `<span><i class="lk-line" style="border-top:2.5px ${m.css} ${m.hue()}"></i>${m.short}</span>`).join('')
+      `<span><i class="lk-line" style="border-top:3px solid ${m.hue()}"></i>${m.short}</span>`).join('')
     + `<span><i class="lk-band"></i>${ACWR_LO}–${ACWR_HI}× in range</span>`
     + `<span><i class="lk-line" style="border-top:1.5px dashed ${LOAD_RED}"></i>${ACWR_SPIKE}× spike</span>`
     + (_trainingLoad.length ? `<span><i class="lk-band" style="background:${t.recovery}"></i>Garmin Recovery</span>`
@@ -2634,7 +2641,7 @@ function renderRatioChart(models, data) {
   const datasets = models.map(m => ({
     label: m.short, modelId: m.id,
     data: keys.map(k => { const v = data[m.id].byKey[k]; return v && v.ratio != null ? +v.ratio.toFixed(3) : null; }),
-    borderColor: m.hue(), backgroundColor: m.hue(), borderDash: m.dash, borderWidth: 2,
+    borderColor: m.hue(), backgroundColor: m.hue(), borderWidth: 2.25,
     pointRadius: 0, pointHoverRadius: 4, tension: 0.25, spanGaps: false, fill: false, order: 1,
   }));
   datasets.push(
@@ -3090,8 +3097,9 @@ const glossOverlays = () => {
       <dt>${sw('#b3746e', '▮', ';opacity:.5')} ${sw('#8f3f38', '▮', ';opacity:.7')} Background</dt>
       <dd>Days Garmin flagged Recovery (light) or Strained (dark).</dd>
       <dt>Ratio chart</dt>
-      <dd>${rule(TH().text, 'solid', 2.5)} EP · ${rule(TH().road, 'dashed', 2.5)} Garmin ·
-        ${rule(TH().mauve, 'dotted', 2.5)} RQ — told apart by line style as well as colour.</dd>
+      <dd>${rule('var(--load-ep)', 'solid', 3)} EP · ${rule('var(--load-garmin)', 'solid', 3)} Garmin ·
+        ${rule('var(--load-rq)', 'solid', 3)} RQ — one solid line each, dark to light, so they
+        also separate without colour; hover names each.</dd>
       <dt>"As of" and "latest activity"</dt>
       <dd>The newest day each source has data for. Flagged when the Activities sheet already
         has a newer run that source hasn't scored yet.</dd>
