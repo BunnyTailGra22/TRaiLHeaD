@@ -38,9 +38,13 @@ uses the load palette unchanged: the same zone dots, grey band and dashed chroni
 7-Day Acute EP, whose model and thresholds it shares.
 
 On the **ratio chart** in the Training Load card the three models are lines, not dots, so
-they need identities that are not zone colours: EP takes `--text` (solid), Garmin `--road`
-slate (dashed), RQ `--hrv` mauve (dotted). None is green, orange or red, which on that chart
-would read as a zone, and each also differs in dash, so the three separate in greyscale.
+they need identities that are not zone colours. All three are **solid** (2.25px), each in
+its own token: EP `--load-ep` `#453f37` (dark `#ece6dd`), Garmin `--load-garmin` blue
+`#3f6f99` (dark `#7fa8d6`), RQ `--load-rq` plum `#b07aa6` (dark `#a8789f`). None is green,
+orange or red, which on that chart would read as a zone. They step in lightness —
+L≈26 / 42 / 54 light, 90 / 64 / 53 dark — so the three still separate in greyscale, and each
+clears 3:1 on the card (light 9.7 / 4.9 / 3.2, dark 12.6 / 6.3 / 4.4). The key row and the
+tooltip name every line, so colour is never the only signal.
 
 **HRV vs Resting HR** has its own pair, by request: HRV green `--hrvrhr-hrv` `#6b8f5e`
 (dark `#a3c79a`), RHR blue `--hrvrhr-rhr` `#3f6f99` (dark `#7fa8d6`). Both clear 3:1 on
@@ -190,8 +194,8 @@ Two idioms, kept visually consistent (both render as a coloured dot plus a label
   Recovery Vitals, Sleep Consistency. The three model charts deliberately have none: their
   dot zones and Garmin's washes live in the ⓘ panel and the tooltip, so the row above each
   plot holds only the HRV key while that overlay is on. The **ratio chart** is the
-  exception the other way: its three lines differ by dash, which Chart.js's point-style
-  legend cannot show, so it has an HTML key with drawn line samples and no Chart.js legend.
+  exception the other way: Chart.js's point-style legend would draw its three lines as
+  dots, so it has an HTML key with drawn line samples and no Chart.js legend.
 
 Where two charts sit side by side, their legends must agree in **colour, label, and
 order**. The sleep pair is the reference case: both use the shared quality scale in the
