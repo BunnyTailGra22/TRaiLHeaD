@@ -3826,6 +3826,7 @@ const isWatchDay = g => {
 // the week is heading; the dots are the nights themselves.
 const FATIGUE_Z = 1;
 let _hrvRhrChart = null;
+let _hrvRhrNightly = { 'HRV · nightly': false, 'RHR · nightly': false };   // shown?
 let _hrvRhrWeeks = 8;          // 4 / 8 / 13 / 26
 
 // 'warn' | 'hrv' | 'rhr' | 'clear' | null (not scored: either z missing)
@@ -3937,14 +3938,14 @@ function renderHrvRhr(sleepMap) {
     // DOTS ONLY. A warning night turns its dot into the direction it moved — HRV ▼, RHR ▲ —
     // full colour and larger, so the warning reads without the wash and without colour.
     { label:'HRV · nightly', data: series.map(g => g.hrv ?? null), yAxisID:'y', showLine:false,
-      borderColor:cH, backgroundColor:cH,
+      hidden: !_hrvRhrNightly['HRV · nightly'], borderColor:cH, backgroundColor:cH,
       pointStyle: sig.map(s => s === 'warn' ? 'triangle' : 'circle'),
       pointRotation: sig.map(s => s === 'warn' ? 180 : 0),
       pointRadius: sig.map(s => s === 'warn' ? warnR : dotR), pointHoverRadius:6,
       pointBackgroundColor: sig.map(s => s === 'warn' ? T.hiFill : rgba(cH, 0.45)),
       pointBorderColor: sig.map(s => s === 'warn' ? T.hiText : rgba(cH, 0.7)), order:1 },
     { label:'RHR · nightly', data: series.map(g => g.rhr ?? null), yAxisID:'y1', showLine:false,
-      borderColor:cR, backgroundColor:cR,
+      hidden: !_hrvRhrNightly['RHR · nightly'], borderColor:cR, backgroundColor:cR,
       pointStyle: sig.map(s => s === 'warn' ? 'triangle' : 'rect'),
       pointRadius: sig.map(s => s === 'warn' ? warnR : dotR), pointHoverRadius:6,
       pointBackgroundColor: sig.map(s => s === 'warn' ? T.hiFill : rgba(cR, 0.35)),
@@ -3962,6 +3963,14 @@ function renderHrvRhr(sleepMap) {
                  fillStyle: ds.borderColor, strokeStyle: ds.borderColor };
       return { ...l, lineDash: ds.borderDash || [] };
     });
+  // Nightly dots start hidden: the 7-day means and the warning washes carry the reading.
+  // A legend click shows them, and the choice survives scope changes and theme flips.
+  const baseClick = Chart.defaults.plugins.legend.onClick;
+  opts.plugins.legend.onClick = function (e, item, legend) {
+    const ds = legend.chart.data.datasets[item.datasetIndex];
+    if (ds && ds.label in _hrvRhrNightly) _hrvRhrNightly[ds.label] = !legend.chart.isDatasetVisible(item.datasetIndex);
+    baseClick.call(this, e, item, legend);
+  };
   opts.plugins.fatigueWash = { nights: warnIdx };
   // Each axis names its metric, so a side is never read by colour alone — kept on phones.
   const axisTitle = t => ({ display:true, text:t, color:T.muted, font:{ size: phone ? 10 : 11 } });
@@ -4022,7 +4031,8 @@ document.querySelectorAll('#hrvrhr-scope-pills .rpill').forEach(p => {
     <dl>
       <dt>${glossRule('var(--hrvrhr-hrv)', 'solid', 2)} HRV · 7-d mean (left axis)</dt>
       <dd>Mean overnight HRV over the trailing 7 days including tonight, at least
-        ${RHR7_MIN_N} nights. Dots are the nights themselves.</dd>
+        ${RHR7_MIN_N} nights. The nights themselves are the HRV · nightly and RHR · nightly
+        dots, hidden by default — click either legend entry to show them.</dd>
       <dt>${glossRule('var(--hrvrhr-rhr)', 'dashed', 2)} RHR · 7-d mean (right axis)</dt>
       <dd>The same window over resting HR — the same figure as the Resting HR tracker's 7-day
         average, so the two lines are the same kind of number.</dd>
@@ -4033,8 +4043,8 @@ document.querySelectorAll('#hrvrhr-scope-pills .rpill').forEach(p => {
       <dt><i class="wash-sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--shade-fatigue);border:1px solid var(--hi-fill)"></i>
         疲勞警訊 Fatigue warning</dt>
       <dd>HRV at least ${FATIGUE_Z} SD below its baseline <b>and</b> RHR at least ${FATIGUE_Z} SD
-        above its own, on the same night. The night is washed, its HRV dot turns ${glossSw('var(--hrvrhr-hrv)','▼')}
-        and its RHR dot ${glossSw('var(--hrvrhr-rhr)','▲')}.</dd>
+        above its own, on the same night. The night is washed; with the nightly dots shown, its HRV
+        dot turns ${glossSw('var(--hi-fill)','▼')} and its RHR dot ${glossSw('var(--hi-fill)','▲')}.</dd>
       <dt>One-sided night</dt>
       <dd>Only one of the two is off. Named in the tooltip, not washed — one marker alone is a
         far weaker signal than both together.</dd>
@@ -4782,16 +4792,40 @@ function loadSampleData() {
              + rnd(-0.7, 0.7)                              // nightly noise
              + (ranOn.has(dkey(yday)) ? 0.9 : 0);          // yesterday's run costs ~1 bpm
     rhrWalk  = Math.min(62, Math.max(42, rhrWalk));        // a guard rail, never the shape
+    // The key is the night's WAKE date, as on the watch: bed the evening before (later on
+    // Fri/Sat), wake after the sleep itself plus some time awake in bed.
+    const sleepMins = Math.round(rnd(300,520));
+    // Score rises with sleep length (~6 points an hour) plus noise, centred mid-70s, so the
+    // duration → score chart has a relationship to show and Poor nights are the minority.
+    const sleepScore = Math.round(Math.min(97, Math.max(40, 62 + (sleepMins / 60 - 5) * 6 + rnd(-13, 13))));
+    const weekend = yday.getDay() === 5 || yday.getDay() === 6;
+    const start = new Date(yday); start.setHours(22, 0, 0, 0);
+    start.setMinutes(start.getMinutes() + Math.round(rnd(0, 100) + (weekend ? 45 : 0)));
+    const end = new Date(start.getTime() + (sleepMins + Math.round(rnd(10, 40))) * 60000);
     sleepMap[dkey(d)] = {
       rhr:        Math.round(rhrWalk),
       // HRV moves against RHR, as it does on a real watch, so the HRV vs Resting HR chart
       // has a relationship to show; the noise keeps one-sided nights common.
       hrv:        Math.round(Math.min(90, Math.max(25, 55 - (rhrWalk - RHR_SAMPLE_MEAN) * 4 + rnd(-9, 9)))),
-      sleepMins:  Math.round(rnd(300,520)),
-      sleepScore: Math.round(rnd(45,90)),
+      sleepMins, sleepScore,
+      quality:    sleepScore >= 90 ? 'Excellent' : sleepScore >= 80 ? 'Good' : sleepScore >= 60 ? 'Fair' : 'Poor',
+      start, end,
       spo2:       Math.round(rnd(93,99)*10)/10,
       resp:       Math.round(rnd(12,17)*10)/10,
     };
+  }
+  // Body composition: a weigh-in most weeks (one in six skipped), weight drifting slowly
+  // down with day-to-day noise; the other metrics follow it the way a scale reports them.
+  _bodyComp = [];
+  let kg = 70;
+  for (const d = new Date(sessions.length ? sessions[0].date : last); d <= last; d.setDate(d.getDate() + 7)) {
+    kg += (68.5 - kg) * 0.04 + rnd(-0.35, 0.35);
+    if (Math.random() < 1/6) continue;
+    const w = kg + rnd(-0.4, 0.4), fat = 14 + (w - 66) * 0.9 + rnd(-0.6, 0.6);
+    _bodyComp.push({ date: new Date(d.getFullYear(), d.getMonth(), d.getDate()),
+      weight: +w.toFixed(1), bodyFat: +fat.toFixed(1), muscle: +(w * (1 - fat / 100) * 0.94).toFixed(1),
+      bmi: +(w / (1.74 * 1.74)).toFixed(1), water: +(62 - fat * 0.3 + rnd(-0.5, 0.5)).toFixed(1),
+      visceral: Math.round(6 + (fat - 14) * 0.4), bone: 3.1, metabolicAge: null, physique: null });
   }
   // Nothing here synthesises Garmin's own load model, so the Garmin 7-Day Acute Load
   // card hides itself rather than showing made-up Garmin numbers.
