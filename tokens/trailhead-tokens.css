@@ -1,66 +1,67 @@
 /* ============================================================================
-   TRaiLHEAD Design Tokens — Morandi · Modern Minimalist (visibility-tuned)
-   Two-tier logic: soft tones for surfaces, deepened tones for marks/text.
+   TRaiLHEAD Design Tokens — Visual Design Architecture v1.2 · 04A Color Blind
+   REFERENCE ONLY: not loaded at runtime. The live values are the :root and
+   html[data-theme="dark"] blocks in index.html — this file is a copy of them.
+   If you change one, change both. See docs/DESIGN.md.
    ============================================================================ */
 
 :root {
-  /* ── Base / neutrals ───────────────────────────────────────────────── */
-  --bg:      #e9e4dc;  /* page background — warm greige                   */
-  --card:    #f9f6f1;  /* cards, nav, panels — soft warm off-white         */
-  --card2:   #ece6dd;  /* secondary fills, pills, tints                   */
-  --border:  #dcd4c8;  /* hairline borders                               */
-  --text:    #453f37;  /* primary text — ~10:1 on white                  */
-  --muted:   #6f675c;  /* labels, ticks — ~5.6:1 on white (AA-legible)    */
+  color-scheme: light;
+  /* ── Visual Design Architecture v1.2 (2d-visual-design skill) ─────────────────────
+     Neutrals, then the 04A Color Blind data roles: blue = the reading, grey = context,
+     orange = the one thing to notice. Light by default; dark is charcoal, never black. */
+  --text-primary: #2E333B; --text-secondary: #57606C; --text-muted: #7B848F; --text-faint: #A3ACB9;
+  --border-grid: #C8D0D9; --surface-page: #FFFFFF; --surface-panel: #F4F6F8;
+  --data: #1170AA;          /* main data                                              */
+  --ctx-1: #57606C;         /* context, strong — prior year, 2nd model, RHR            */
+  --ctx-2: #7B848F;         /* context, light — older year, road, 3rd model, chronic   */
+  --series-5: #5FA2CE;      /* categorical #5 — fills / outlined marks only on white   */
+  --data-light: #A3CCE9;    /* categorical #8 — fills behind text only                 */
+  --hi-fill: #FC7D0B;       /* attention — fills and marks                             */
+  --hi-text: #C85200;       /* attention — text and outlines (orange text is never FC7D0B on white) */
+  --on-data: #FFFFFF;       /* text on a --data fill                                   */
+  --tile: #F4F6F8;          /* KPI / stat tile fill                                    */
+  --font-text: "Segoe UI", Inter, "Noto Sans TC", "Noto Sans CJK TC", system-ui, sans-serif;
+  --font-mono: "Roboto Mono", "Noto Sans Mono CJK TC", "DejaVu Sans Mono", ui-monospace, monospace;
 
-  /* ── Accent · activity / years (deepened, spread on lightness+hue) ─── */
-  --road:    #5f7d8c;  /* road runs · deep teal-blue (primary accent)     */
-  --trail:   #8a9a5b;  /* trail runs · olive-sage                         */
-  --y2024:   #5f7d8c;  /* 2024 · teal-blue    (grayscale L≈120)           */
-  --y2025:   #8a9a5b;  /* 2025 · olive-sage   (grayscale L≈146)           */
-  --y2026:   #a5602a;  /* 2026 · burnt clay   (grayscale L≈107)           */
+  /* Component names. Aliases of the tokens above, so components never hold a raw value.
+     Chart.js cannot read CSS variables, so TH() reads these at render time. */
+  --bg: var(--surface-page); --card: var(--surface-page); --card2: var(--surface-panel);
+  --border: var(--border-grid);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);  /* every small label: text.secondary passes 4.5:1, text.muted (3.8:1) does not */
+  --grid: var(--border-grid);
+  --band: rgba(163,172,185,0.24);           /* every reference band: 0.8–1.2×, baselines */
+  --tip-bg: var(--surface-panel); --tip-title: var(--text-primary);
+  --shade-recovery: rgba(17,112,170,0.08);  /* Garmin Recovery — a quiet blue wash        */
+  --shade-strained: rgba(252,125,11,0.14);  /* Garmin Strained — the attention wash        */
+  --shade-fatigue: rgba(252,125,11,0.10);   /* HRV ↓ + RHR ↑ night                         */
+  --hrvrhr-hrv: var(--data); --hrvrhr-rhr: var(--ctx-1);
+  --road: var(--ctx-2); --trail: var(--data);
+  --hrv: var(--data); --sleep: var(--data); --weight: var(--data); --spo2: var(--ctx-2);
+  --rhr: var(--ctx-1); --bb: var(--ctx-1); --resp: var(--series-5);
+  --red: var(--hi-text); --yellow: var(--hi-fill); --green: var(--data);
+  --vo2: var(--ctx-1);
+  --load-ep: var(--data); --load-garmin: var(--ctx-1); --load-rq: var(--ctx-2);
+  /* Sleep quality is ordinal: a sequential blue ramp (proposed, VDA), best = darkest on
+     light. Poor is the attention tier, so it leaves the ramp for orange and a ▲. */
+  --sq-excellent: #0B3A57; --sq-good: #1170AA; --sq-fair: #5FA2CE; --sq-poor: #FC7D0B;
+  /* Categorical order, for categories with no ranking (專項 courses). */
+  --cat-1: #1170AA; --cat-2: #FC7D0B; --cat-3: #A3ACB9; --cat-4: #57606C; --cat-5: #5FA2CE;
+}
 
-  /* ── Accent · biometrics (deepened) ────────────────────────────────── */
-  --hrv:     #9c8196;  /* HRV · mauve                                     */
-  --sleep:   #6f97a6;  /* sleep · powder blue                             */
-  --spo2:    #7f9d78;  /* SpO2 · sage                                     */
-  --rhr:     #b3746e;  /* resting HR · dusty rose                         */
-  --weight:  #b39555;  /* weight · ochre                                  */
-  --bb:      #bd9a4f;  /* body battery · gold                             */
-  --vo2:     #4f7396;  /* VO₂ Max overlay · steel blue (dark #8fb0d2)     */
-
-  /* ── Status / semantic ─────────────────────────────────────────────── */
-  --green:   #7f9d78;  /* success / positive                             */
-  --yellow:  #bd9a4f;  /* loading / warning                              */
-  --red:     #b3746e;  /* error / negative                               */
-
-  /* ── Typography ────────────────────────────────────────────────────── */
-  --font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
-  --font-size-base:    13px;
-  --font-size-label:   10px;   /* uppercase labels          */
-  --font-size-small:   11px;
-  --font-size-value:   28px;   /* summary card figures      */
-  --font-size-value-sm:22px;   /* bio-stat figures          */
-
-  /* ── Radius ────────────────────────────────────────────────────────── */
-  --radius-card:  14px;
-  --radius-stat:  8px;
-  --radius-pill:  20px;
-  --radius-input: 5px;
-
-  /* ── Borders ───────────────────────────────────────────────────────── */
-  --border-width: 1px;
-  --border-hairline: 1px solid var(--border);
-
-  /* ── Chart theming ─────────────────────────────────────────────────── */
-  --chart-grid:        rgba(79, 72, 63, 0.08);  /* faint warm gridlines */
-  --chart-tick:        #6f675c;
-  --chart-legend:      #6b6358;
-  --chart-tooltip-bg:  #ffffff;
-  --chart-tooltip-border: #dcd4c8;
-
-  /* ── Pill active tints (15% of accent) ─────────────────────────────── */
-  --tint-2024: rgba(95, 125, 140, 0.15);
-  --tint-2025: rgba(138, 154, 91, 0.15);
-  --tint-2026: rgba(165, 96, 42, 0.15);
-  --tint-hrv:  rgba(156, 129, 150, 0.15);
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --text-primary: #E6E9ED; --text-secondary: #A3ACB9; --text-muted: #A3ACB9; --text-faint: #A3ACB9;
+  --border-grid: #57606C; --surface-page: #2E333B; --surface-panel: #3A414B;
+  --data: #5FA2CE; --ctx-1: #C8D0D9; --ctx-2: #A3ACB9; --series-5: #A3CCE9; --data-light: #1170AA;
+  --hi-text: #FC7D0B; --on-data: #2E333B;
+  --tile: #2E333B;          /* secondary text on #3A414B is 4.49:1, so dark tiles stay on the page */
+  --tile-border: #57606C;
+  --band: rgba(163,172,185,0.16);
+  --shade-recovery: rgba(95,162,206,0.12);
+  --shade-strained: rgba(252,125,11,0.18);
+  --shade-fatigue: rgba(252,125,11,0.12);
+  --sq-excellent: #E3EEF7; --sq-good: #A3CCE9; --sq-fair: #5FA2CE; --sq-poor: #FC7D0B;   /* best = lightest on dark */
+  --cat-1: #5FA2CE; --cat-2: #FC7D0B; --cat-3: #A3ACB9; --cat-4: #C8D0D9; --cat-5: #A3CCE9;
 }

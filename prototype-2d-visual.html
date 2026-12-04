@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype · TRaiLHEAD on 2D Visual Design (Training · Recovery)</title>
+<!--
+  Prototype: the Training and Recovery tabs re-skinned on Visual Design Architecture v1.2
+  (2d-visual-design skill) — 04A Color Blind data track, neutral tokens, Segoe UI/Inter +
+  Roboto Mono, takeaway headlines, direct labels, loading / empty / error states.
+  Self-contained: synthetic sample data, no Sheets access. Not wired into index.html.
+-->
+<script>
+  // Theme before first paint: saved choice, else the system setting.
+  (function(){ const s = localStorage.getItem('th-proto-theme');
+    if (s) document.documentElement.setAttribute('data-theme', s); })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── Tokens (VDA v1.2) — the only place colour values live ─────────────────── */
+:root{
+  --text-primary:#2E333B; --text-secondary:#57606C; --text-muted:#7B848F; --text-faint:#A3ACB9;
+  --border-grid:#C8D0D9; --surface-page:#FFFFFF; --surface-panel:#F4F6F8;
+  --data-1:#1170AA;            /* main data                                   */
+  --data-ctx-1:#57606C;        /* context, strong (prior year, 2nd model)     */
+  --data-ctx-2:#7B848F;        /* context, light (older year, road)           */
+  --highlight-fill:#FC7D0B;    /* the thing to notice — fills only            */
+  --highlight-text:#C85200;    /* orange text / outlines on light             */
+  --band:rgba(163,172,185,.24);/* reference band (0.8–1.2×, baselines)        */
+  --wash:rgba(252,125,11,.10); /* fatigue-warning nights                      */
+  --on-data:#FFFFFF;
+  --text:"Segoe UI",Inter,"Noto Sans TC","Noto Sans CJK TC",system-ui,sans-serif;
+  --mono:"Roboto Mono","Noto Sans Mono CJK TC","DejaVu Sans Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --text-primary:#E6E9ED; --text-secondary:#A3ACB9; --text-muted:#A3ACB9; --text-faint:#A3ACB9;
+  --border-grid:#57606C; --surface-page:#2E333B; --surface-panel:#3A414B;
+  --data-1:#5FA2CE; --data-ctx-1:#C8D0D9; --data-ctx-2:#A3ACB9;
+  --highlight-text:#FC7D0B; --band:rgba(163,172,185,.16); --wash:rgba(252,125,11,.10);
+  --on-data:#2E333B; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --text-primary:#E6E9ED; --text-secondary:#A3ACB9; --text-muted:#A3ACB9; --text-faint:#A3ACB9;
+  --border-grid:#57606C; --surface-page:#2E333B; --surface-panel:#3A414B;
+  --data-1:#5FA2CE; --data-ctx-1:#C8D0D9; --data-ctx-2:#A3ACB9;
+  --highlight-text:#FC7D0B; --band:rgba(163,172,185,.16); --wash:rgba(252,125,11,.10);
+  --on-data:#2E333B; color-scheme:dark;
+}
+
+/* ── Base · 4-pt spacing · 8px cards · 4px chips · no shadows/gradients ──── */
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+body{background:var(--surface-page);color:var(--text-primary);font-family:var(--text);
+  line-height:1.4;-webkit-font-smoothing:antialiased}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--data-1);outline-offset:2px}
+
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:12px 32px;border-bottom:1px solid var(--border-grid)}
+.brand{font-weight:700;font-size:1.25rem;letter-spacing:.02em}
+.brand span{color:var(--data-1)}
+.nav-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:1rem;color:var(--text-secondary)}
+.btn{border:1px solid var(--border-grid);background:var(--surface-page);border-radius:4px;
+  padding:4px 12px;cursor:pointer;font-size:1rem}
+.btn:hover{background:var(--surface-panel)}
+select.btn{appearance:auto}
+
+main{max-width:1440px;margin:0 auto;padding:24px 32px 48px}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border-grid);margin-bottom:24px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:8px 16px;
+  font-size:1.2rem;font-weight:600;color:var(--text-secondary);cursor:pointer;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--text-primary);border-bottom-color:var(--data-1)}
+.panel[hidden]{display:none}
+
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:1.833rem;font-weight:700;line-height:1.25}
+.sub{font-size:1.25rem;color:var(--text-secondary);margin-top:4px}
+
+.chips{display:inline-flex;border:1px solid var(--border-grid);border-radius:4px;overflow:hidden}
+.chip{background:none;border:none;border-right:1px solid var(--border-grid);padding:4px 12px;
+  font-size:1rem;cursor:pointer;color:var(--text-secondary)}
+.chip:last-child{border-right:none}
+.chip[aria-pressed="true"],.chip[aria-selected="true"]{background:var(--data-1);color:var(--on-data)}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.kpi{background:var(--surface-panel);border-radius:8px;padding:16px;min-width:0}
+.kpi .lbl{font-size:1rem;color:var(--text-secondary)}
+.kpi .big{font-family:var(--mono);font-size:3rem;font-weight:700;line-height:1.15;color:var(--data-1);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .big small{font-size:1.25rem;font-weight:500;color:var(--text-secondary);margin-left:4px}
+.kpi .foot{font-size:1rem;color:var(--text-secondary)}
+.kpi.focus{outline:2px solid var(--highlight-fill);outline-offset:-2px}
+.kpi.focus .big{color:var(--highlight-text)}
+.zone{font-weight:500}
+.zone.attn{color:var(--highlight-text)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+.grid > .full{grid-column:1/-1}
+.card{border:1px solid var(--border-grid);border-radius:8px;padding:24px;min-width:0;background:var(--surface-page)}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+h2{font-size:1.2rem;font-weight:600;line-height:1.3}
+.desc{font-size:1rem;color:var(--text-secondary);margin-top:4px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:1rem;color:var(--text-secondary);align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.sw.line{height:0;border-top:2.5px solid;border-radius:0;width:20px;vertical-align:4px}
+.sw.dash{border-top-style:dashed}
+.sw.dot{border-top-style:dotted}
+.box{position:relative;height:340px}
+.box.tall{height:380px}
+.box canvas{display:block;width:100%!important;height:100%!important}
+.foot-note{font-size:1rem;color:var(--text-secondary);margin-top:12px}
+.source{font-size:.8rem;color:var(--text-faint);margin-top:4px}
+
+/* Load tiles + verdict */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.tile{background:var(--surface-panel);border-radius:8px;padding:16px;border:2px solid transparent}
+.tile.attn{border-color:var(--highlight-fill)}
+.tile .name{font-size:1rem;color:var(--text-secondary)}
+.tile .ratio{font-family:var(--mono);font-size:2.25rem;font-weight:700;color:var(--data-1);line-height:1.2}
+.tile.attn .ratio{color:var(--highlight-text)}
+.tile .meta{font-size:1rem;color:var(--text-secondary)}
+.verdict{font-size:1.2rem;font-weight:600;margin-bottom:12px}
+.model-tabs{display:inline-flex;margin-bottom:12px}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:1rem}
+th{font-weight:500;color:var(--text-secondary);text-align:right;padding:8px 12px;border-bottom:1px solid var(--border-grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px 12px;border-bottom:1px solid var(--surface-panel);text-align:right;white-space:nowrap}
+td.num{font-family:var(--mono)}
+tr.peak td.ep{color:var(--highlight-text);font-weight:500}
+.bar-cell{display:inline-block;width:64px;height:8px;background:var(--surface-panel);border-radius:2px;margin-left:8px;vertical-align:1px;position:relative;overflow:hidden}
+.bar-cell i{position:absolute;inset:0 auto 0 0;background:var(--data-1)}
+.tag{font-family:var(--text);font-size:.8rem;border:1px solid var(--highlight-fill);color:var(--highlight-text);border-radius:4px;padding:0 4px;margin-left:8px;vertical-align:1px}
+
+/* States: loading / empty / error */
+.state{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;text-align:center;background:var(--surface-page);font-size:1rem;color:var(--text-secondary);padding:16px}
+.state strong{color:var(--text-primary);font-weight:600}
+[data-state="loading"] .state.loading,[data-state="empty"] .state.empty,[data-state="error"] .state.error{display:flex}
+.skeleton{position:absolute;inset:0;display:flex;align-items:flex-end;gap:8px;padding:0 0 24px 48px}
+.skeleton i{flex:1;background:var(--surface-panel);border-radius:4px;animation:pulse 1.4s ease-in-out infinite}
+.state.loading span{position:relative;z-index:1;background:var(--surface-page);padding:4px 8px;border-radius:4px}
+@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.skeleton i{animation:none}}
+[data-state="loading"] .kpi .big,[data-state="loading"] .tile .ratio{color:transparent;background:var(--border-grid);border-radius:4px}
+
+@media (max-width:1100px){ .kpis{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:900px){ .grid{grid-template-columns:1fr} .tiles{grid-template-columns:1fr} .box,.box.tall{height:280px} }
+@media (max-width:600px){ main{padding:16px} nav{padding:12px 16px} .kpis{grid-template-columns:1fr} h1{font-size:1.5rem} .card{padding:16px} .box,.box.tall{height:240px} }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">TRai<span>L</span>HEAD</div>
+  <div class="nav-right">
+    <span id="status">Sample data</span>
+    <label>Preview state
+      <select class="btn" id="state-select" aria-label="Preview chart state">
+        <option value="data">Data</option><option value="loading">Loading</option>
+        <option value="empty">Empty</option><option value="error">Error</option>
+      </select>
+    </label>
+    <button class="btn" id="theme-btn" type="button">Dark</button>
+  </div>
+</nav>
+
+<main id="root" data-state="data">
+  <div class="tabs" role="tablist" aria-label="Dashboard sections">
+    <button class="tab" role="tab" id="t-training" aria-controls="p-training" aria-selected="true">Training</button>
+    <button class="tab" role="tab" id="t-recovery" aria-controls="p-recovery" aria-selected="false" tabindex="-1">Recovery</button>
+  </div>
+
+  <!-- ══ TRAINING ══ -->
+  <section class="panel" id="p-training" role="tabpanel" aria-labelledby="t-training">
+    <div class="page-head">
+      <div><h1 id="tr-headline">…</h1><div class="sub" id="tr-sub">…</div></div>
+    </div>
+    <div class="kpis" id="tr-kpis"></div>
+
+    <div class="grid">
+      <div class="card" data-chart="cum">
+        <div class="card-head"><div><h2 id="cum-title">…</h2><div class="desc">Cumulative EP by year, Jan–Dec</div></div></div>
+        <div class="box"><canvas id="c-cum" role="img"></canvas>%STATES%</div>
+      </div>
+      <div class="card" data-chart="monthly">
+        <div class="card-head">
+          <div><h2 id="mon-title">…</h2><div class="desc">Monthly EP, trail on top of road</div></div>
+          <div class="chips" id="year-chips" role="group" aria-label="Year"></div>
+        </div>
+        <div class="key"><span><i class="sw" style="background:var(--data-1)"></i>Trail</span><span><i class="sw" style="background:var(--data-ctx-2)"></i>Road</span></div>
+        <div class="box"><canvas id="c-monthly" role="img"></canvas>%STATES%</div>
+      </div>
+
+      <div class="card full" data-chart="ratio">
+        <div class="card-head">
+          <div><h2>Training load</h2><div class="desc">Acute (7-day) ÷ chronic (28-day EWMA), per model. In range is 0.8–1.2×; past 1.5× is a spike.</div></div>
+          <div class="chips" id="load-scope" role="group" aria-label="Load window"></div>
+        </div>
+        <div class="tiles" id="load-tiles"></div>
+        <div class="verdict" id="load-verdict"></div>
+        <div class="box"><canvas id="c-ratio" role="img"></canvas>%STATES%</div>
+      </div>
+
+      <div class="card full" data-chart="detail">
+        <div class="card-head">
+          <div><h2 id="det-title">…</h2><div class="desc" id="det-desc">…</div></div>
+          <div class="key">
+            <span>● in range</span><span class="zone attn">▲ over 1.2×</span><span class="zone attn">▼ under 0.8×</span>
+            <span><i class="sw" style="background:var(--band)"></i>0.8–1.2× chronic</span>
+          </div>
+        </div>
+        <div class="model-tabs chips" id="model-tabs" role="tablist" aria-label="Load model"></div>
+        <div class="box"><canvas id="c-detail" role="img"></canvas>%STATES%</div>
+      </div>
+
+      <div class="card full" data-chart="weeks">
+        <div class="card-head"><div><h2 id="wk-title">…</h2><div class="desc">Last 8 ISO weeks, Mon–Sun; the current week is partial.</div></div></div>
+        <div class="box" style="height:auto;min-height:200px"><div class="table-wrap"><table id="wk-table"></table></div>%STATES%</div>
+      </div>
+    </div>
+    <div class="source">Source: synthetic sample shaped like the Garmin → Google Sheet feed. EP = km + ascent m ÷ 100.</div>
+  </section>
+
+  <!-- ══ RECOVERY ══ -->
+  <section class="panel" id="p-recovery" role="tabpanel" aria-labelledby="t-recovery" hidden>
+    <div class="page-head">
+      <div><h1 id="rc-headline">…</h1><div class="sub" id="rc-sub">…</div></div>
+      <div class="chips" id="rc-scope" role="group" aria-label="Recovery window"></div>
+    </div>
+    <div class="kpis" id="rc-kpis"></div>
+
+    <div class="grid">
+      <div class="card full" data-chart="hrv">
+        <div class="card-head">
+          <div><h2 id="hrv-title">…</h2><div class="desc">心率變異度 vs. 安靜心率 — nightly dots, 7-day mean lines. HRV on the left axis, resting HR on the right.</div></div>
+          <div class="key">
+            <span><i class="sw line" style="border-color:var(--data-1)"></i>HRV (ms)</span>
+            <span><i class="sw line dash" style="border-color:var(--data-ctx-1)"></i>Resting HR (bpm)</span>
+            <span><i class="sw" style="background:var(--wash);outline:1px solid var(--highlight-fill)"></i>疲勞警訊 HRV ▼ + RHR ▲</span>
+          </div>
+        </div>
+        <div class="box tall"><canvas id="c-hrv" role="img"></canvas>%STATES%</div>
+      </div>
+
+      <div class="card" data-chart="sleep">
+        <div class="card-head"><div><h2 id="sl-title">…</h2><div class="desc" id="sl-desc">…</div></div></div>
+        <div class="box"><canvas id="c-sleep" role="img"></canvas>%STATES%</div>
+      </div>
+      <div class="card" data-chart="consist">
+        <div class="card-head"><div><h2 id="cs-title">…</h2><div class="desc">Each bar is one night, bedtime → wake. Grey line: median bedtime.</div></div></div>
+        <div class="box"><canvas id="c-consist" role="img"></canvas>%STATES%</div>
+      </div>
+
+      <div class="card full" data-chart="body">
+        <div class="card-head">
+          <div><h2 id="bd-title">…</h2><div class="desc" id="bd-desc">…</div></div>
+          <div class="chips" id="body-chips" role="group" aria-label="Body metric"></div>
+        </div>
+        <div class="box"><canvas id="c-body" role="img"></canvas>%STATES%</div>
+      </div>
+    </div>
+    <div class="source">Source: synthetic sample shaped like the Garmin Sleep and Biometrics tabs.</div>
+  </section>
+</main>
+
+<script>
+// ── State overlays: one markup per chart box ───────────────────────────────
+const STATES = `
+  <div class="state loading" role="status"><div class="skeleton"><i style="height:40%"></i><i style="height:65%"></i><i style="height:50%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:70%"></i></div><span>Loading from Google Sheet…</span></div>
+  <div class="state empty"><strong>No data in this window</strong><span>Nothing was logged in the selected range. Try a longer window.</span></div>
+  <div class="state error" role="alert"><strong>⚠ Couldn’t reach the Google Sheet</strong><span>The last sync is still shown elsewhere. Check the connection, then retry.</span><button class="btn" type="button" onclick="setState('data')">Retry</button></div>`;
+document.querySelectorAll('.box').forEach(b => b.innerHTML = b.innerHTML.replace('%STATES%', STATES));
+
+// ── Sample data (seeded, deterministic) ─────────────────────────────────────
+let seed = 20261204;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const TODAY = new Date(2026, 11, 4);
+const START = new Date(2024, 0, 1);
+const days = [];
+for (let i = 0; ; i++) { const d = new Date(2024, 0, 1 + i); if (d > TODAY) break; days.push(d); }
+const N = days.length;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD = d => `${MON[d.getMonth()]} ${d.getDate()}`;
+const fmtN = (v, dp = 0) => v == null || isNaN(v) ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+
+const sessions = [], dayEP = Array(N).fill(0), dayG = Array(N).fill(0), dayRQ = Array(N).fill(0);
+days.forEach((d, i) => {
+  const yr = d.getFullYear(), m = d.getMonth(), dow = d.getDay(), fromEnd = N - 1 - i;
+  const growth = yr === 2024 ? 1 : yr === 2025 ? 1.1 : 1.17;
+  // Mon rest · Tue/Thu quality · Wed/Fri easy · Sat long · Sun medium; every 4th week lighter.
+  const plan = [0.85, 0.1, 0.9, 0.6, 0.9, 0.5, 0.95][dow];
+  const wk = Math.floor(i / 7), deload = wk % 4 === 3 ? 0.75 : 1;
+  const block = fromEnd < 10 ? 1.12 : 1;                  // a harder block over the last ten days
+  if (rnd() < plan) {
+    const season = (m >= 2 && m <= 5) || (m >= 8 && m <= 10);
+    const trail = rnd() < ((dow === 0 || dow === 6) ? (season ? 0.65 : 0.4) : 0.08);
+    const long = dow === 6 ? 1.6 : dow === 0 ? 1.2 : 1;
+    const dist = (trail ? 11 + rnd() * 7 : 7 + rnd() * 4) * long;
+    const elev = trail ? (450 + rnd() * 500) * long : 30 + rnd() * 90;
+    const ep = (dist + elev / 100) * growth * deload * block;
+    const hrs = dist / (trail ? 6 + rnd() : 10 + rnd() * 1.5);
+    sessions.push({ i, d, trail, dist, elev, ep, hrs });
+    dayEP[i] += ep;
+    dayG[i] += ep * 8.2 * (0.9 + rnd() * 0.2) * (trail ? 1.12 : 1) * (fromEnd < 10 ? 1.12 : 1);
+    dayRQ[i] += ep * 1.35 * (0.9 + rnd() * 0.2);
+  }
+});
+
+function loadModel(daily, lastIdx) {
+  const acute = Array(N).fill(null), chronic = Array(N).fill(null), ratio = Array(N).fill(null);
+  const a = 1 - Math.exp(-1 / 28);
+  let c = null;
+  for (let i = 0; i <= lastIdx; i++) {
+    let s = 0; for (let k = Math.max(0, i - 6); k <= i; k++) s += daily[k];
+    acute[i] = s;
+    c = c == null ? s : c + a * (s - c);
+    chronic[i] = c;
+    ratio[i] = i >= 42 ? s / c : null;                     // no ratio until chronic has six weeks
+  }
+  return { acute, chronic, ratio, last: lastIdx };
+}
+const MODELS = [
+  { key: 'ep', name: '7-Day Acute EP', short: 'EP', unit: 'EP / wk', color: '--data-1', dash: [], ...loadModel(dayEP, N - 1), fresh: 'latest activity' },
+  { key: 'garmin', name: 'Garmin 7-Day Acute Load', short: 'Garmin', unit: 'load', color: '--data-ctx-1', dash: [8, 5], ...loadModel(dayG, N - 1), fresh: 'Garmin sync' },
+  { key: 'rq', name: 'RQ 7-Day Acute 訓練指數', short: 'RQ', unit: '訓練指數 / wk', color: '--data-ctx-2', dash: [2, 4], ...loadModel(dayRQ, N - 2), fresh: 'RQ nightly' },
+];
+const zoneOf = r => r == null ? 'none' : r > 1.5 ? 'spike' : r > 1.2 ? 'over' : r < 0.8 ? 'under' : 'in';
+const ZONE = {
+  in: { glyph: '✓', word: 'In range', attn: false },
+  over: { glyph: '↑', word: 'Over 1.2×', attn: true },
+  under: { glyph: '↓', word: 'Under 0.8×', attn: true },
+  spike: { glyph: '⚠', word: 'Spike, over 1.5×', attn: true },
+  none: { glyph: '–', word: 'Not scored', attn: false },
+};
+
+// Nightly recovery data
+const nights = days.map((d, i) => {
+  const load = i >= 7 ? MODELS[0].ratio[i - 1] || 1 : 1;
+  const dur = Math.max(4.6, Math.min(9.2, 7.05 + gauss() * 0.6 - (d.getDay() === 0 ? 0.3 : 0)));
+  const score = Math.round(Math.max(35, Math.min(97, 47 + (dur - 5) * 11 + gauss() * 6)));
+  const bed = 75 + gauss() * 28 + (d.getDay() === 5 || d.getDay() === 6 ? 35 : 0);   // minutes after 21:00
+  const hrv = 49 + gauss() * 4.5 - Math.max(0, load - 1.05) * 22 + (i / N) * 2;
+  const rhr = 52 + gauss() * 1.4 + Math.max(0, load - 1.05) * 7;
+  return { d, dur, score, bed, wake: bed + dur * 60, hrv, rhr };
+});
+// 7-day means + fatigue warning (HRV ≥10% under and RHR ≥2 bpm over their 7-day means)
+nights.forEach((n, i) => {
+  const w = nights.slice(Math.max(0, i - 6), i + 1);
+  n.hrv7 = w.reduce((s, x) => s + x.hrv, 0) / w.length;
+  n.rhr7 = w.reduce((s, x) => s + x.rhr, 0) / w.length;
+  const p = nights.slice(Math.max(0, i - 7), i);
+  if (p.length === 7) {
+    const ph = p.reduce((s, x) => s + x.hrv, 0) / 7, pr = p.reduce((s, x) => s + x.rhr, 0) / 7;
+    n.warn = n.hrv < ph * 0.9 && n.rhr > pr + 2;
+  }
+});
+const weighIns = [];
+days.forEach((d, i) => { if (i % 3 === 0 || i === N - 1) {
+  const t = i / N;
+  weighIns.push({ i, d, weight: 64.4 - t * 1.6 - Math.max(0, i - (N - 70)) * 0.012 + gauss() * 0.18, fat: 15.8 - t * 1.9 + gauss() * 0.2 });
+}});
+
+// ── Theme + Chart.js defaults read from tokens ──────────────────────────────
+const css = () => { const s = getComputedStyle(document.documentElement); return k => s.getPropertyValue(k).trim(); };
+let T;
+const FONT_TEXT = '"Segoe UI", Inter, "Noto Sans TC", "Noto Sans CJK TC", system-ui, sans-serif';
+const FONT_MONO = '"Roboto Mono", "Noto Sans Mono CJK TC", "DejaVu Sans Mono", monospace';
+const PX = 16;                      // 1rem — tick, axis label, data label role
+const isPhone = () => innerWidth <= 600;
+
+function readTheme() {
+  const v = css();
+  T = {
+    text: v('--text-primary'), text2: v('--text-secondary'), muted: v('--text-muted'),
+    grid: v('--border-grid'), page: v('--surface-page'), panel: v('--surface-panel'),
+    data: v('--data-1'), ctx1: v('--data-ctx-1'), ctx2: v('--data-ctx-2'),
+    hiFill: v('--highlight-fill'), hiText: v('--highlight-text'), band: v('--band'), wash: v('--wash'),
+  };
+  Chart.defaults.font.family = FONT_TEXT;
+  Chart.defaults.font.size = isPhone() ? 13 : PX;
+  Chart.defaults.color = T.muted;
+  Chart.defaults.animation = false;
+}
+const alpha = (hex, a) => { const h = hex.replace('#', ''); return `rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`; };
+
+// Chart grammar: horizontal grid only, no left/top/right spine, no tick marks,
+// baseline in border.grid, numbers in mono, units in the axis title.
+function xAxis(extra = {}) {
+  return Object.assign({
+    grid: { display: false, drawTicks: false }, border: { display: true, color: T.grid },
+    ticks: { color: T.muted, padding: 8, maxRotation: 0, autoSkip: true, maxTicksLimit: isPhone() ? 4 : 8 },
+  }, extra);
+}
+function yAxis(title, extra = {}) {
+  const ax = {
+    grid: { color: T.grid, drawTicks: false }, border: { display: false },
+    ticks: { color: T.muted, padding: 8, font: { family: FONT_MONO }, maxTicksLimit: 6 },
+    title: { display: !!title && !isPhone(), text: title, color: T.text2 },
+  };
+  return deepMerge(ax, extra);
+}
+function deepMerge(a, b) { for (const k in b) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) ? deepMerge(a[k], b[k]) : b[k]; return a; }
+function tooltip(extra = {}) {
+  return Object.assign({
+    backgroundColor: T.text, titleColor: T.page, bodyColor: T.page, borderWidth: 0, cornerRadius: 4, padding: 8,
+    titleFont: { family: FONT_TEXT, weight: '600' }, bodyFont: { family: FONT_MONO }, boxPadding: 4, usePointStyle: true,
+  }, extra);
+}
+
+// Plugin: reference bands / lines / x-washes behind the data
+const refs = {
+  id: 'refs',
+  beforeDatasetsDraw(chart) {
+    const r = chart.config.options.refs; if (!r) return;
+    const { ctx, chartArea: a } = chart; ctx.save();
+    (r.washes || []).forEach(w => {
+      const x = chart.scales.x, step = x.getPixelForValue(1) - x.getPixelForValue(0);
+      ctx.fillStyle = w.color;
+      ctx.fillRect(x.getPixelForValue(w.from) - step / 2, a.top, (w.to - w.from + 1) * step, a.bottom - a.top);
+    });
+    (r.bands || []).forEach(b => {
+      const y = chart.scales[b.axis || 'y']; const y1 = y.getPixelForValue(b.to), y2 = y.getPixelForValue(b.from);
+      ctx.fillStyle = b.color; ctx.fillRect(a.left, y1, a.right - a.left, y2 - y1);
+      if (b.label) { ctx.fillStyle = b.labelColor; ctx.font = `400 ${Chart.defaults.font.size}px ${FONT_TEXT}`;
+        ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(b.label, a.right - 8, y1 + 4); }
+    });
+    (r.lines || []).forEach(l => {
+      const y = chart.scales[l.axis || 'y'].getPixelForValue(l.y);
+      if (y < a.top - 1 || y > a.bottom + 1) return;
+      ctx.strokeStyle = l.color; ctx.lineWidth = l.width || 1.25; ctx.setLineDash(l.dash || []);
+      ctx.beginPath(); ctx.moveTo(a.left, y); ctx.lineTo(a.right, y); ctx.stroke(); ctx.setLineDash([]);
+      if (l.label) { ctx.fillStyle = l.labelColor || l.color; ctx.font = `400 ${Chart.defaults.font.size}px ${FONT_TEXT}`;
+        const out = l.align === 'outside';
+        ctx.textAlign = l.align === 'right' ? 'right' : 'left'; ctx.textBaseline = out ? 'middle' : 'bottom';
+        ctx.fillText(l.label, out ? a.right + 8 : l.align === 'right' ? a.right - 4 : a.left + 8, out ? y : y - 4); }
+    });
+    ctx.restore();
+  },
+};
+// Plugin: direct end-of-line labels (name in text font, value in mono), de-overlapped
+const endLabels = {
+  id: 'endLabels',
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea: a } = chart, fs = Chart.defaults.font.size, gap = fs + 4, items = [];
+    chart.data.datasets.forEach((ds, di) => {
+      if (!ds.endLabel || !chart.isDatasetVisible(di)) return;
+      const meta = chart.getDatasetMeta(di);
+      for (let k = meta.data.length - 1; k >= 0; k--) {
+        const v = ds.data[k]; const val = v && typeof v === 'object' ? v.y : v;
+        if (val != null && !isNaN(meta.data[k].y)) { items.push({ y: meta.data[k].y, x: meta.data[k].x, ds, val }); break; }
+      }
+    });
+    items.sort((p, q) => p.y - q.y);
+    for (let k = 1; k < items.length; k++) if (items[k].y - items[k - 1].y < gap) items[k].y = items[k - 1].y + gap;
+    ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    items.forEach(it => {
+      const x = Math.max(a.right, ...Object.values(chart.scales).filter(sc => sc.position === 'right').map(sc => sc.right)) + 8, name = it.ds.endLabel, value = it.ds.endValue && !isPhone() ? it.ds.endValue(it.val) : '';   // phones: name only, tooltip has the value
+      ctx.fillStyle = it.ds.labelColor || it.ds.borderColor;
+      ctx.font = `500 ${fs}px ${FONT_TEXT}`; ctx.fillText(name, x, it.y);
+      if (value) { const w = ctx.measureText(name + ' ').width; ctx.font = `500 ${fs}px ${FONT_MONO}`; ctx.fillText(value, x + w, it.y); }
+    });
+    ctx.restore();
+  },
+};
+const charts = {};
+function draw(id, cfg, label) {
+  charts[id]?.destroy();
+  const el = document.getElementById(id);
+  el.setAttribute('aria-label', label || '');
+  cfg.plugins = [refs, endLabels, ...(cfg.plugins || [])];
+  cfg.options = deepMerge({ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tooltip() } }, cfg.options || {});
+  charts[id] = new Chart(el, cfg);
+}
+const set = (id, html) => { const e = document.getElementById(id); if (e) e.innerHTML = html; };
+
+// ── UI state ────────────────────────────────────────────────────────────────
+const ui = { tab: 'training', loadDays: 56, model: 0, year: 2026, rcDays: 56, body: 'weight' };
+function chips(id, opts, cur, onPick, role = 'button') {
+  const el = document.getElementById(id);
+  el.innerHTML = opts.map(([v, l]) => `<button class="chip" type="button" ${role === 'tab' ? 'role="tab"' : ''} aria-${role === 'tab' ? 'selected' : 'pressed'}="${v === cur}" data-v="${v}">${l}</button>`).join('');
+  el.querySelectorAll('.chip').forEach(b => b.onclick = () => { onPick(isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v); });
+}
+
+// ══ TRAINING ═══════════════════════════════════════════════════════════════
+function cumByYear(yr) {
+  const out = Array(12).fill(null); let s = 0;
+  for (let m = 0; m < 12; m++) {
+    if (new Date(yr, m, 1) > TODAY) break;
+    sessions.forEach(x => { if (x.d.getFullYear() === yr && x.d.getMonth() === m) s += x.ep; });
+    out[m] = s;
+  }
+  return out;
+}
+const ytd = (yr) => sessions.filter(x => x.d.getFullYear() === yr && (x.d.getMonth() < TODAY.getMonth() || (x.d.getMonth() === TODAY.getMonth() && x.d.getDate() <= TODAY.getDate()))).reduce((s, x) => s + x.ep, 0);
+
+function renderTraining() {
+  const ep26 = ytd(2026), ep25 = ytd(2025), yoy = (ep26 / ep25 - 1) * 100;
+  const last = N - 1;
+  const zones = MODELS.map(m => zoneOf(m.ratio[m.last]));
+  const inCount = zones.filter(z => z === 'in').length;
+  const attn = MODELS.map((m, k) => ({ m, z: zones[k], r: m.ratio[m.last] })).filter(o => ZONE[o.z].attn);
+
+  set('tr-headline', `Load is in range on ${inCount} of 3 models; 2026 EP is ${fmtN(Math.abs(yoy), 0)}% ${yoy >= 0 ? 'ahead of' : 'behind'} 2025`);
+  set('tr-sub', `Week ${isoWeek(TODAY)} · data through ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][TODAY.getDay()]}, ${fmtD(TODAY)} · ${sessions.length} sessions`);
+
+  const wkEP = MODELS[0].acute[last], thirteen = sessions.filter(x => x.i > last - 91).reduce((s, x) => s + x.ep, 0);
+  const epZ = zones[0], epR = MODELS[0].ratio[last];
+  set('tr-kpis', [
+    kpi('2026 EP to date', fmtN(ep26, 0), '', `${yoy >= 0 ? '+' : '−'}${fmtN(Math.abs(yoy), 0)}% vs 2025 at this date`),
+    kpi('Last 7 days', fmtN(wkEP, 1), 'EP', `chronic ${fmtN(MODELS[0].chronic[last], 1)} EP / wk`),
+    kpi('Last 13 weeks', fmtN(thirteen, 0), 'EP', `${fmtN(thirteen / 13, 1)} EP / wk average`),
+    kpi('EP load ratio', fmtN(epR, 2) + '×', '', `<span class="zone ${ZONE[epZ].attn ? 'attn' : ''}">${ZONE[epZ].glyph} ${ZONE[epZ].word}</span>`, ZONE[epZ].attn),
+  ].join(''));
+
+  // Cumulative YoY — 2026 is the data, prior years are grey context; end labels, no legend.
+  const c24 = cumByYear(2024), c25 = cumByYear(2025), c26 = cumByYear(2026);
+  set('cum-title', `2026 passed 2025 in ${firstAhead(c26, c25)} and is ${fmtN(Math.abs(yoy), 0)}% ${yoy >= 0 ? 'ahead' : 'behind'}`);
+  const yrDs = (data, yr, color, w) => ({ data, borderColor: color, backgroundColor: color, borderWidth: w, pointRadius: 0, pointHoverRadius: 4, tension: 0.25,
+    endLabel: String(yr), endValue: v => fmtN(v, 0), labelColor: color });
+  draw('c-cum', { type: 'line', data: { labels: MON, datasets: [
+      yrDs(c24, 2024, T.ctx2, 1.75), yrDs(c25, 2025, T.ctx1, 1.75), yrDs(c26, 2026, T.data, 3) ] },
+    options: { layout: { padding: { right: isPhone() ? 64 : 110 } }, interaction: { mode: 'index', intersect: false },
+      scales: { x: xAxis(), y: yAxis('EP', { beginAtZero: true }) },
+      plugins: { tooltip: tooltip({ callbacks: { label: c => ` ${[2024, 2025, 2026][c.datasetIndex]}  ${fmtN(c.parsed.y, 0)}` } }) } } },
+    'Cumulative EP by month for 2024, 2025 and 2026');
+
+  renderMonthly();
+  chips('load-scope', [[28, '4 wk'], [56, '8 wk'], [91, '13 wk'], [365, '1 yr']], ui.loadDays, v => { ui.loadDays = v; renderTraining(); });
+
+  // Tiles + verdict
+  set('load-tiles', MODELS.map((m, k) => {
+    const z = ZONE[zones[k]];
+    return `<div class="tile ${z.attn ? 'attn' : ''}"><div class="name">${m.name}</div>
+      <div class="ratio">${fmtN(m.ratio[m.last], 2)}×</div>
+      <div class="zone ${z.attn ? 'attn' : ''}">${z.glyph} ${z.word}</div>
+      <div class="meta">acute <span class="num">${fmtN(m.acute[m.last], 0)}</span> · chronic <span class="num">${fmtN(m.chronic[m.last], 0)}</span> ${m.unit}</div>
+      <div class="meta">${m.fresh} ${fmtD(days[m.last])}</div></div>`;
+  }).join(''));
+  const spikes = zones.filter(z => z === 'spike').length;
+  const phr = { over: 'over 1.2×', under: 'under 0.8×', spike: 'past 1.5×' };
+  set('load-verdict', `${inCount} of 3 in range.` + (attn.length ? ' ' + attn.map(o => `<span class="zone attn">${ZONE[o.z].glyph} ${o.m.short} ${phr[o.z]} at <span class="num">${fmtN(o.r, 2)}×</span></span>`).join('; ') + '.' : '') + (spikes ? '' : ' No model past 1.5×.'));
+
+  // Ratio chart — three models on one axis; zones are carried by the band + spike rule.
+  const from = Math.max(0, N - ui.loadDays), idx = [...Array(N - from).keys()].map(k => k + from);
+  const labels = idx.map(i => fmtD(days[i]));
+  const ratios = idx.flatMap(i => MODELS.map(m => m.ratio[i]).filter(v => v != null));
+  const yMax = Math.max(1.7, Math.ceil(Math.max(...ratios) * 10) / 10 + 0.1), yMin = Math.min(0.6, Math.floor(Math.min(...ratios) * 10) / 10 - 0.1);
+  draw('c-ratio', { type: 'line', data: { labels, datasets: MODELS.map((m, k) => ({
+      data: idx.map(i => m.ratio[i]), borderColor: T[['data', 'ctx1', 'ctx2'][k]], borderWidth: k === 0 ? 3 : 2,
+      borderDash: m.dash, pointRadius: idx.map(i => i === m.last && ZONE[zones[k]].attn ? 6 : 0),
+      pointBackgroundColor: T.page, pointBorderColor: T.hiFill, pointBorderWidth: 2.5, tension: 0.3, spanGaps: false,
+      endLabel: m.short, endValue: v => fmtN(v, 2) + '×', labelColor: T[['data', 'ctx1', 'ctx2'][k]] })) },
+    options: { layout: { padding: { right: isPhone() ? 64 : 130 } }, interaction: { mode: 'index', intersect: false },
+      scales: { x: xAxis(), y: yAxis('Acute ÷ chronic', { min: yMin, max: yMax, ticks: { callback: v => v.toFixed(1) + '×' } }) },
+      refs: { bands: [{ from: 0.8, to: 1.2, color: T.band, label: 'In range 0.8–1.2×', labelColor: T.text2 }],
+              lines: [{ y: 1.5, color: T.hiText, dash: [5, 4], label: '1.5× spike', labelColor: T.hiText }] },
+      plugins: { tooltip: tooltip({ callbacks: { label: c => ` ${MODELS[c.datasetIndex].short}  ${fmtN(c.parsed.y, 2)}×  ${ZONE[zoneOf(c.parsed.y)].word}` } }) } } },
+    'Acute to chronic load ratio for three models');
+
+  renderDetail(idx, labels);
+  renderWeeks();
+}
+
+function kpi(label, big, unit, foot, focus) {
+  return `<div class="kpi ${focus ? 'focus' : ''}"><div class="lbl">${label}</div><div class="big">${big}${unit ? `<small>${unit}</small>` : ''}</div><div class="foot">${foot}</div></div>`;
+}
+function firstAhead(a, b) { for (let m = 0; m < 12; m++) if (a[m] != null && b[m] != null && a[m] > b[m]) return MON[m]; return '—'; }
+function isoWeek(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); }
+
+function renderMonthly() {
+  chips('year-chips', [[2024, '2024'], [2025, '2025'], [2026, '2026']], ui.year, v => { ui.year = v; renderMonthly(); });
+  const trail = Array(12).fill(0), road = Array(12).fill(0);
+  sessions.forEach(x => { if (x.d.getFullYear() === ui.year) (x.trail ? trail : road)[x.d.getMonth()] += x.ep; });
+  const tot = trail.map((t, m) => t + road[m]);
+  const share = trail.reduce((s, v) => s + v, 0) / tot.reduce((s, v) => s + v, 0) * 100;
+  const peak = trail.indexOf(Math.max(...trail));
+  set('mon-title', `Trail was ${fmtN(share, 0)}% of ${ui.year} EP, peaking in ${MON[peak]}`);
+  const topLabels = {
+    id: 'topLabels', afterDatasetsDraw(chart) {
+      const { ctx } = chart, meta = chart.getDatasetMeta(1), fs = Chart.defaults.font.size;
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      meta.data.forEach((bar, m) => { if (!tot[m]) return;
+        ctx.font = `500 ${fs * (isPhone() ? .8 : .8)}px ${FONT_MONO}`; ctx.fillStyle = m === peak ? T.hiText : T.text2;
+        ctx.fillText(fmtN(tot[m], 0), bar.x, bar.y - 4); });
+      ctx.restore();
+    } };
+  draw('c-monthly', { type: 'bar', data: { labels: MON, datasets: [
+      { label: 'Road', data: road, backgroundColor: T.ctx2, borderColor: T.page, borderWidth: { top: 2 }, borderSkipped: 'bottom', stack: 's' },
+      { label: 'Trail', data: trail, backgroundColor: idxColor(trail.length, peak, T.data, T.data), borderColor: trail.map((_, m) => m === peak ? T.hiFill : T.page),
+        borderWidth: trail.map((_, m) => m === peak ? 2.5 : 0), stack: 's' } ] },
+    options: { scales: { x: xAxis({ stacked: true, ticks: { autoSkip: false, callback: (v, i) => isPhone() ? MON[i][0] : MON[i] } }),
+                         y: yAxis('EP', { stacked: true, beginAtZero: true, grace: '8%' }) },
+      plugins: { tooltip: tooltip({ mode: 'index', callbacks: { label: c => ` ${c.dataset.label}  ${fmtN(c.parsed.y, 0)} EP`, footer: it => `Total ${fmtN(tot[it[0].dataIndex], 0)} EP` } }) } },
+    plugins: [topLabels] }, `Monthly EP split into trail and road for ${ui.year}`);
+}
+const idxColor = (n, k, a, b) => Array.from({ length: n }, (_, i) => i === k ? b : a);
+
+function renderDetail(idx, labels) {
+  const m = MODELS[ui.model];
+  chips('model-tabs', MODELS.map((x, k) => [k, x.short === 'EP' ? 'EP' : x.short]), ui.model, v => { ui.model = v; renderTraining(); }, 'tab');
+  const zs = idx.map(i => zoneOf(m.ratio[i]));
+  const outN = zs.filter(z => ZONE[z].attn).length;
+  set('det-title', `${m.name}: ${outN ? `${outN} of ${idx.length} days outside 0.8–1.2× chronic` : `every day inside 0.8–1.2× chronic`}`);
+  set('det-desc', `Daily rolling 7-day total in ${m.unit}; dashed line is chronic (28-day EWMA). ▲ ▼ mark days out of range.`);
+  const dense = idx.length > 120, r = dense ? 2.5 : 5;
+  draw('c-detail', { type: 'line', data: { labels, datasets: [
+      { data: idx.map(i => m.chronic[i] != null ? m.chronic[i] * 0.8 : null), borderWidth: 0, pointRadius: 0, fill: false, order: 4 },
+      { data: idx.map(i => m.chronic[i] != null ? m.chronic[i] * 1.2 : null), borderWidth: 0, pointRadius: 0, fill: '-1', backgroundColor: T.band, order: 3 },
+      { data: idx.map(i => m.chronic[i]), borderColor: T.ctx2, borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, order: 2,
+        endLabel: 'Chronic', endValue: v => fmtN(v, 0), labelColor: T.text2 },
+      { data: idx.map(i => m.acute[i]), borderColor: alpha(T.data, .55), borderWidth: 1.5, tension: 0.25, order: 1,
+        pointRadius: zs.map(z => z === 'none' ? 0 : ZONE[z].attn ? r + 1.5 : r),
+        pointStyle: zs.map(z => z === 'in' ? 'circle' : 'triangle'),
+        pointRotation: zs.map(z => z === 'under' ? 180 : 0),
+        pointBackgroundColor: zs.map(z => z === 'in' ? T.data : z === 'spike' ? T.hiText : T.hiFill),
+        pointBorderColor: zs.map(z => z === 'in' ? T.data : T.hiText), pointBorderWidth: 1,
+        endLabel: 'Acute', endValue: v => fmtN(v, 0), labelColor: T.data } ] },
+    options: { layout: { padding: { right: isPhone() ? 64 : 120 } }, interaction: { mode: 'index', intersect: false },
+      scales: { x: xAxis(), y: yAxis(m.unit, { beginAtZero: true }) },
+      refs: { lines: [] },
+      plugins: { tooltip: tooltip({ filter: c => c.datasetIndex >= 2, callbacks: {
+        label: c => c.datasetIndex === 2 ? ` Chronic  ${fmtN(c.parsed.y, 1)}` : ` Acute  ${fmtN(c.parsed.y, 1)}  ·  ${fmtN(m.ratio[idx[c.dataIndex]], 2)}×  ${ZONE[zs[c.dataIndex]].word}` } }) } } },
+    `${m.name} with chronic band`);
+}
+
+function renderWeeks() {
+  const monday = d => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); x.setHours(0, 0, 0, 0); return x; };
+  const m0 = monday(TODAY), rows = [];
+  for (let k = 0; k < 8; k++) {
+    const s = new Date(m0); s.setDate(s.getDate() - 7 * k); const e = new Date(s); e.setDate(e.getDate() + 7);
+    const ss = sessions.filter(x => x.d >= s && x.d < e);
+    const ep = ss.reduce((a, x) => a + x.ep, 0), hrs = ss.reduce((a, x) => a + x.hrs, 0), tr = ss.filter(x => x.trail).reduce((a, x) => a + x.ep, 0);
+    rows.push({ s, ep, km: ss.reduce((a, x) => a + x.dist, 0), up: ss.reduce((a, x) => a + x.elev, 0), hrs, n: ss.length, eph: hrs ? ep / hrs : null, trail: ep ? tr / ep * 100 : 0, partial: k === 0 });
+  }
+  const peak = rows.reduce((b, r, k) => r.ep > rows[b].ep ? k : b, 0);
+  set('wk-title', `Week of ${fmtD(rows[peak].s)} was the biggest of the last 8 at ${fmtN(rows[peak].ep, 1)} EP`);
+  document.getElementById('wk-table').innerHTML = `<thead><tr><th>Week</th><th>EP</th><th>Distance (km)</th><th>Ascent (m)</th><th>Time (h)</th><th>Sessions</th><th>EP / h</th><th>Trail share</th></tr></thead><tbody>` +
+    rows.map((r, k) => `<tr class="${k === peak ? 'peak' : ''}"><td>W${isoWeek(r.s)} · ${fmtD(r.s)}${r.partial ? ' <span style="color:var(--text-muted)">(to date)</span>' : ''}</td>
+      <td class="num ep">${fmtN(r.ep, 1)}${k === peak ? '<span class="tag">peak</span>' : ''}</td><td class="num">${fmtN(r.km, 1)}</td><td class="num">${fmtN(r.up, 0)}</td>
+      <td class="num">${fmtN(r.hrs, 1)}</td><td class="num">${r.n}</td><td class="num">${fmtN(r.eph, 1)}</td>
+      <td class="num">${fmtN(r.trail, 0)}%<span class="bar-cell" aria-hidden="true"><i style="width:${r.trail}%"></i></span></td></tr>`).join('') + '</tbody>';
+}
+
+// ══ RECOVERY ═══════════════════════════════════════════════════════════════
+function renderRecovery() {
+  chips('rc-scope', [[28, '4 wk'], [56, '8 wk'], [91, '13 wk'], [182, '26 wk']], ui.rcDays, v => { ui.rcDays = v; renderRecovery(); });
+  const from = N - ui.rcDays, win = nights.slice(from), last = nights[N - 1];
+  const prev30 = nights.slice(N - 31, N - 1);
+  const hrv30 = prev30.reduce((s, n) => s + n.hrv, 0) / 30, rhr30 = prev30.reduce((s, n) => s + n.rhr, 0) / 30;
+  const warns = win.filter(n => n.warn).length;
+  const s7 = nights.slice(N - 7).reduce((s, n) => s + n.score, 0) / 7;
+  const hrvDelta = (last.hrv7 / hrv30 - 1) * 100;
+
+  set('rc-headline', `HRV is ${fmtN(Math.abs(hrvDelta), 0)}% ${hrvDelta < 0 ? 'below' : 'above'} its 30-day mean; ${warns} fatigue-warning night${warns === 1 ? '' : 's'} in ${ui.rcDays / 7} weeks`);
+  set('rc-sub', `Nights through ${fmtD(TODAY)} · ${win.length} nights in window`);
+  set('rc-kpis', [
+    kpi('Overnight HRV, 7-day', fmtN(last.hrv7, 0), 'ms', `${hrvDelta >= 0 ? '+' : '−'}${fmtN(Math.abs(hrvDelta), 0)}% vs 30-day mean`, hrvDelta <= -8),
+    kpi('Resting HR, 7-day', fmtN(last.rhr7, 0), 'bpm', `${last.rhr7 - rhr30 >= 0 ? '+' : '−'}${fmtN(Math.abs(last.rhr7 - rhr30), 1)} vs 30-day mean`),
+    kpi('Sleep score, 7-day', fmtN(s7, 0), '', `last night ${last.score} · ${fmtN(last.dur, 1)} h`),
+    kpi('Fatigue warnings', String(warns), '', `of ${win.length} nights · HRV ▼ and RHR ▲ together`),
+  ].join(''));
+
+  // HRV vs RHR — HRV is the data (blue), RHR is context (grey, dashed, squares);
+  // warning nights: orange wash + direction glyphs. One orange role in the view.
+  const labels = win.map(n => fmtD(n.d)), dense = win.length > 100;
+  const washes = []; win.forEach((n, k) => { if (n.warn) washes.push({ from: k, to: k, color: T.wash }); });
+  set('hrv-title', `HRV ${hrvDelta < 0 ? 'dipped' : 'held'} while resting HR ${last.rhr7 > rhr30 + 1 ? 'rose' : 'held steady'} over the last week`);
+  draw('c-hrv', { type: 'line', data: { labels, datasets: [
+      { data: win.map(n => n.hrv), showLine: false, yAxisID: 'y', order: 2,
+        pointStyle: win.map(n => n.warn ? 'triangle' : 'circle'), pointRotation: win.map(n => n.warn ? 180 : 0),
+        pointRadius: win.map(n => n.warn ? 7 : dense ? 2 : 3.5),
+        pointBackgroundColor: win.map(n => n.warn ? T.hiFill : alpha(T.data, .45)), pointBorderColor: win.map(n => n.warn ? T.hiText : alpha(T.data, .7)), pointBorderWidth: 1 },
+      { data: win.map(n => n.rhr), showLine: false, yAxisID: 'y1', order: 2,
+        pointStyle: win.map(n => n.warn ? 'triangle' : 'rect'),
+        pointRadius: win.map(n => n.warn ? 7 : dense ? 2 : 3),
+        pointBackgroundColor: win.map(n => n.warn ? T.hiFill : alpha(T.ctx1, .35)), pointBorderColor: win.map(n => n.warn ? T.hiText : alpha(T.ctx1, .6)), pointBorderWidth: 1 },
+      { data: win.map(n => n.hrv7), borderColor: T.data, borderWidth: 3, pointRadius: 0, tension: .3, yAxisID: 'y', order: 1,
+        endLabel: 'HRV', endValue: v => fmtN(v, 0) + ' ms', labelColor: T.data },
+      { data: win.map(n => n.rhr7), borderColor: T.ctx1, borderWidth: 2, borderDash: [7, 5], pointRadius: 0, tension: .3, yAxisID: 'y1', order: 1,
+        endLabel: 'RHR', endValue: v => fmtN(v, 0) + ' bpm', labelColor: T.ctx1 } ] },
+    options: { layout: { padding: { right: isPhone() ? 64 : 130 } }, interaction: { mode: 'index', intersect: false },
+      scales: { x: xAxis(), y: yAxis('HRV (ms)', { grace: '10%' }),
+        y1: yAxis('', { position: 'right', grid: { display: false }, grace: '40%' }) },
+      refs: { washes },
+      plugins: { tooltip: tooltip({ filter: c => c.datasetIndex <= 1, callbacks: {
+        title: it => labels[it[0].dataIndex] + (win[it[0].dataIndex].warn ? ' · fatigue warning' : ''),
+        label: c => c.datasetIndex === 0 ? ` HRV  ${fmtN(c.parsed.y, 0)} ms (7-d ${fmtN(win[c.dataIndex].hrv7, 0)})` : ` RHR  ${fmtN(c.parsed.y, 0)} bpm (7-d ${fmtN(win[c.dataIndex].rhr7, 0)})` } }) } } },
+    'Nightly HRV and resting heart rate with 7-day means');
+
+  // Sleep duration → score. Tiers are reference rules, not colours; last night is the focus.
+  const sw = win, n = sw.length, mx = sw.reduce((s, x) => s + x.dur, 0) / n, my = sw.reduce((s, x) => s + x.score, 0) / n;
+  const rr = sw.reduce((s, x) => s + (x.dur - mx) * (x.score - my), 0) / Math.sqrt(sw.reduce((s, x) => s + (x.dur - mx) ** 2, 0) * sw.reduce((s, x) => s + (x.score - my) ** 2, 0));
+  const slope = sw.reduce((s, x) => s + (x.dur - mx) * (x.score - my), 0) / sw.reduce((s, x) => s + (x.dur - mx) ** 2, 0);
+  set('sl-title', `Each extra hour of sleep came with about ${fmtN(slope, 0)} more score points`);
+  set('sl-desc', `${n} nights · r = <span class="num">${fmtN(rr, 2)}</span> · average <span class="num">${fmtN(mx, 1)}</span> h. Grey trail: the last 4 nights.`);
+  const trail = nights.slice(N - 4);
+  draw('c-sleep', { type: 'scatter', data: { datasets: [
+      { data: sw.slice(0, -1).map(x => ({ x: x.dur, y: x.score })), pointRadius: dense ? 3 : 4.5, backgroundColor: alpha(T.data, .35), borderColor: T.data, borderWidth: 1 },
+      { type: 'line', data: trail.map(x => ({ x: x.dur, y: x.score })), borderColor: T.ctx2, borderWidth: 1.5, pointRadius: 0 },
+      { data: [{ x: last.dur, y: last.score }], pointRadius: 8, backgroundColor: T.hiFill, borderColor: T.hiText, borderWidth: 1.5 } ] },
+    options: { layout: { padding: { right: isPhone() ? 64 : 124 } }, scales: { x: xAxis({ type: 'linear', title: { display: true, text: 'Sleep (h)', color: T.text2 }, ticks: { font: { family: FONT_MONO }, maxTicksLimit: 7 } }),
+                         y: yAxis('Sleep score', { min: 30, max: 100 }) },
+      refs: { lines: [{ y: 90, color: T.grid, label: 'Excellent 90+', labelColor: T.muted, align: 'outside' },
+                      { y: 80, color: T.grid, label: 'Good 80–89', labelColor: T.muted, align: 'outside' },
+                      { y: 60, color: T.grid, label: 'Fair 60–79', labelColor: T.muted, align: 'outside' }, { y: 45, color: 'transparent', label: 'Poor', labelColor: T.muted, align: 'outside' }] },
+      plugins: { tooltip: tooltip({ filter: c => c.datasetIndex !== 1, callbacks: { label: c => ` ${c.datasetIndex === 2 ? 'Last night  ' : ''}${fmtN(c.parsed.x, 1)} h · score ${c.parsed.y}` } }) } },
+    plugins: [{ id: 'lastLbl', afterDatasetsDraw(ch) { const p = ch.getDatasetMeta(2).data[0]; if (!p) return; const { ctx } = ch; ctx.save();
+      ctx.font = `500 ${Chart.defaults.font.size}px ${FONT_TEXT}`; ctx.fillStyle = T.hiText; ctx.textBaseline = 'bottom';
+      const t = 'Last night'; const w = ctx.measureText(t).width; const x = p.x + 12 + w > ch.chartArea.right ? p.x - 12 - w : p.x + 12;
+      ctx.strokeStyle = T.page; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeText(t, x, p.y - 6); ctx.fillText(t, x, p.y - 6); ctx.restore(); } }] },
+    'Sleep duration against sleep score');
+
+  // Consistency — floating bars bed → wake, y reversed so the night reads top-down.
+  const cw = nights.slice(Math.max(N - Math.min(ui.rcDays, 56), 0));
+  const beds = cw.map(x => x.bed).sort((a, b) => a - b), med = beds[Math.floor(beds.length / 2)];
+  const late = cw.map(x => x.bed > med + 45);
+  const sd = Math.sqrt(cw.reduce((s, x) => s + (x.bed - med) ** 2, 0) / cw.length);
+  const hhmm = m => { const t = ((21 * 60 + m) % 1440 + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.round(t % 60)).padStart(2, '0')}`; };
+  const nLate = late.filter(Boolean).length;
+  set('cs-title', `Bedtime spread ±${fmtN(sd, 0)} min; ${nLate} night${nLate === 1 ? '' : 's'} ran 45+ min late`);
+  draw('c-consist', { type: 'bar', data: { labels: cw.map(x => fmtD(x.d)), datasets: [
+      { data: cw.map(x => [x.bed, x.wake]), backgroundColor: late.map(l => l ? T.hiFill : T.data), borderColor: late.map(l => l ? T.hiText : T.data), borderWidth: 1, borderRadius: 2, borderSkipped: false, barPercentage: .55 } ] },
+    options: { layout: { padding: { right: isPhone() ? 64 : 130 } }, scales: { x: xAxis(), y: yAxis('', { reverse: true, min: 0, max: 720, ticks: { stepSize: 120, callback: v => hhmm(v) } }) },
+      refs: { lines: [{ y: med, color: T.ctx1, dash: [6, 4], width: 1.5, label: `Median ${hhmm(med)}`, labelColor: T.text2, align: 'outside' }] },
+      plugins: { tooltip: tooltip({ callbacks: { label: c => { const x = cw[c.dataIndex]; return ` ${hhmm(x.bed)} → ${hhmm(x.wake)}  ·  ${fmtN(x.dur, 1)} h${late[c.dataIndex] ? '  · late' : ''}`; } } }) } } },
+    'Bedtime to wake time per night');
+
+  renderBody();
+}
+
+function renderBody() {
+  chips('body-chips', [['weight', 'Weight'], ['fat', 'Body fat %'], ['both', 'Both']], ui.body, v => { ui.body = v; renderBody(); });
+  const w = weighIns.filter(x => x.i >= N - ui.rcDays);
+  const dW = w.at(-1).weight - w[0].weight, dF = w.at(-1).fat - w[0].fat;
+  set('bd-title', ui.body === 'fat' ? `Body fat ${dF < 0 ? 'down' : 'up'} ${fmtN(Math.abs(dF), 1)} points over ${ui.rcDays / 7} weeks`
+                                    : `Weight ${dW < 0 ? 'down' : 'up'} ${fmtN(Math.abs(dW), 1)} kg over ${ui.rcDays / 7} weeks`);
+  set('bd-desc', `${w.length} weigh-ins · latest <span class="num">${fmtN(w.at(-1).weight, 1)}</span> kg, <span class="num">${fmtN(w.at(-1).fat, 1)}</span>% body fat`);
+  const both = ui.body === 'both', fatOnly = ui.body === 'fat';
+  const ds = [];
+  if (!fatOnly) ds.push({ data: w.map(x => x.weight), borderColor: T.data, backgroundColor: T.data, borderWidth: 2.5, pointRadius: 3, tension: .15, yAxisID: 'y',
+    endLabel: 'Weight', endValue: v => fmtN(v, 1) + ' kg', labelColor: T.data });
+  if (fatOnly || both) ds.push({ data: w.map(x => x.fat), borderColor: fatOnly ? T.data : T.ctx1, backgroundColor: fatOnly ? T.data : T.ctx1, borderWidth: fatOnly ? 2.5 : 2,
+    borderDash: both ? [7, 5] : [], pointStyle: both ? 'rect' : 'circle', pointRadius: 3, tension: .3, yAxisID: both ? 'y1' : 'y',
+    endLabel: 'Body fat', endValue: v => fmtN(v, 1) + '%', labelColor: fatOnly ? T.data : T.ctx1 });
+  const scales = { x: xAxis(), y: yAxis(fatOnly ? 'Body fat (%)' : 'Weight (kg)', { grace: '15%', ticks: { callback: v => v.toFixed(1) } }) };
+  if (both) scales.y1 = yAxis('Body fat (%)', { position: 'right', grid: { display: false }, grace: '15%', ticks: { callback: v => v.toFixed(1) } });
+  draw('c-body', { type: 'line', data: { labels: w.map(x => fmtD(x.d)), datasets: ds },
+    options: { layout: { padding: { right: isPhone() ? 64 : 150 } }, interaction: { mode: 'index', intersect: false }, scales,
+      plugins: { tooltip: tooltip({ callbacks: { label: c => ` ${c.dataset.endLabel}  ${fmtN(c.parsed.y, 1)}${c.dataset.endLabel === 'Weight' ? ' kg' : '%'}` } }) } } },
+    'Body composition trend');
+}
+
+// ── Wiring: tabs, theme, state preview, resize ─────────────────────────────
+function renderActive() { readTheme(); ui.tab === 'training' ? renderTraining() : renderRecovery(); }
+function selectTab(name, focus) {
+  ui.tab = name;
+  ['training', 'recovery'].forEach(t => {
+    const on = t === name, tab = document.getElementById('t-' + t);
+    tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1;
+    document.getElementById('p-' + t).hidden = !on;
+    if (on && focus) tab.focus();
+  });
+  location.hash = name;
+  renderActive();
+}
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => selectTab(t.id.slice(2));
+  t.onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') selectTab(ui.tab === 'training' ? 'recovery' : 'training', true); };
+});
+function currentTheme() { const a = document.documentElement.getAttribute('data-theme'); return a || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+function syncThemeBtn() { document.getElementById('theme-btn').textContent = currentTheme() === 'dark' ? 'Light' : 'Dark'; }
+document.getElementById('theme-btn').onclick = () => {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next); localStorage.setItem('th-proto-theme', next);
+  syncThemeBtn(); renderActive();
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { syncThemeBtn(); renderActive(); });
+function setState(s) { document.getElementById('root').dataset.state = s; document.getElementById('state-select').value = s;
+  document.getElementById('status').textContent = { data: 'Sample data', loading: 'Loading…', empty: 'No rows in range', error: 'Sheet unreachable' }[s]; }
+document.getElementById('state-select').onchange = e => setState(e.target.value);
+let wasPhone = isPhone();
+addEventListener('resize', () => { if (isPhone() !== wasPhone) { wasPhone = isPhone(); renderActive(); } });
+
+syncThemeBtn();
+const q = new URLSearchParams(location.search);
+if (q.get('state')) setState(q.get('state'));
+document.fonts.ready.then(() => selectTab(location.hash === '#recovery' ? 'recovery' : 'training'));
+</script>
+</body>
+</html>
