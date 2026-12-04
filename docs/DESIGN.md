@@ -31,11 +31,16 @@ printed or seen by a colour-blind viewer: 2024 `#5f7d8c` (L≈120), 2025 `#8a9a5
 
 Biometric series each own a hue: HRV mauve `#9c8196`, sleep powder-blue `#6f97a6`, SpO₂
 sage `#7f9d78`, RHR dusty rose `#b3746e`, respiration slate `#7e8aa2`, weight ochre
-`#b39555`. VO₂ Max, an opt-in overlay on both load charts, owns steel blue `--vo2`
+`#b39555`. VO₂ Max, an opt-in overlay on the load charts, owns steel blue `--vo2`
 `#4f7396` (dark `#8fb0d2`) — kept off the load palette's green, rose and grey so it never
 reads as a status or a reference rule. RQ 7-Day Acute 訓練指數 is the third load chart and
 uses the load palette unchanged: the same zone dots, grey band and dashed chronic overlay as
 7-Day Acute EP, whose model and thresholds it shares.
+
+On the **ratio chart** in the Training Load card the three models are lines, not dots, so
+they need identities that are not zone colours: EP takes `--text` (solid), Garmin `--road`
+slate (dashed), RQ `--hrv` mauve (dotted). None is green, orange or red, which on that chart
+would read as a zone, and each also differs in dash, so the three separate in greyscale.
 
 **HRV vs Resting HR** has its own pair, by request: HRV green `--hrvrhr-hrv` `#6b8f5e`
 (dark `#a3c79a`), RHR blue `--hrvrhr-rhr` `#3f6f99` (dark `#7fa8d6`). Both clear 3:1 on
@@ -61,12 +66,12 @@ Two status families, because they answer different questions.
 **Load & sleep quality** — a graded scale where both ends are informative:
 green `#7f9d78` · gold `#bd9a4f` · rose `#b3746e` · clay `#a5602a`.
 
-**Load charts.** Both grade their dots by a ratio against chronic load, on the same three
+**Load charts.** All three grade their dots by a ratio against chronic load, on the same three
 zones: green 0.8–1.2 · orange `LOAD_ORANGE` `#c08552` under 0.8 or over 1.2 · red
 `LOAD_RED` `#ab5a52` over 1.5 — the dashboard's existing orange and red, from HRV
-Unbalanced and Low. 7-Day Acute EP scores its own EP ratio and Garmin 7-Day Acute Load
+Unbalanced and Low. 7-Day Acute EP and RQ score their own ratio and Garmin 7-Day Acute Load
 scores Garmin's Load Ratio, but colours, dot size and wording are shared constants, so
-the pair reads as one system. Green means "the state you want" on both, and warm colours
+the three read as one system. Green means "the state you want" on all, and warm colours
 mean "attention":
 
 | Role | Token | Colour |
@@ -76,25 +81,31 @@ mean "attention":
 | Over 1.5× | `LOAD_RED` | red `#ab5a52` |
 | Reference line, band fill, not-scored dot | `LOAD_REF` | grey `#9d9488` |
 
-The grey band differs between the two, on purpose. On 7-Day Acute EP it runs 0.8–1.2×
-chronic — exactly the green range — so orange sits just outside it on either side and red
-further above it. On Garmin 7-Day Acute Load it runs 0.8–1.5×, so its top edge is the red
-threshold: green sits in its lower part, orange 1.2–1.5 in its upper strip. The dot zones
-are identical on both. Orange above 1.2 and under 0.8 means opposite things — spike risk
+The grey band is the same on all three: 0.8–1.2× chronic — exactly the green range — so
+orange sits just outside it on either side and red further above it. (Until 2026-12 Garmin's
+band ran 0.8–1.5×, so one grey band meant two things across the charts; it was matched once
+the three were read side by side.) Orange above 1.2 and under 0.8 means opposite things — spike risk
 and detraining. The tooltip names which, and the dot's
 position against the band says it at a glance. Every dot in a view is one size
 (`LOAD_DOT_R` 3, or 1.5 in the dense 1-year view);
 green and orange share a lightness, so position against the band is what carries in / out
 of range in greyscale and for colour-blind eyes. Keeping every reference line grey is what makes
 it work: colour appears on the chart only where there is a reading to judge, never on the
-rule doing the judging. Neither chart draws a rule at 1.5×: the red dots mark that
-threshold on their own, and a second red mark would say it twice.
+rule doing the judging. The one exception is the **spike line**, a thin red dashed rule at
+chronic × 1.5 (`LOAD_RED`, 1.25px, dash 5/4) on every load chart and the ratio chart:
+with the band stopping at 1.2× nothing else marks where red begins, and it is dashed and
+thin so it never reads as data.
+
+**Training Load tiles.** A tile out of range takes a light tint of its zone colour
+(orange 10%, red 12%), with its border at the same hue; the zone is also written out with
+a glyph (✓ in range, ↑ over, ↓ under, ⚠ over 1.5×) in that colour, so the tint is never the
+only signal. In-range tiles stay plain: only what needs attention is coloured.
 
 > Grey doubles as "no data / not scored". On the load charts a grey *marker* means exactly
 > that — a day with no chronic yet to score against — while grey as a continuous dashed
 > rule or a band fill is the reference apparatus; the two never look alike.
 
-Both load charts also shade Garmin's own **Recovery** `rgba(179,116,110,0.11)` and
+All the load charts also shade Garmin's own **Recovery** `rgba(179,116,110,0.11)` and
 **Strained** `rgba(143,63,56,0.16)` stretches as vertical washes behind the curves. They
 sit far below the marker colours in weight deliberately: they are context for the reading,
 not the reading. Strained is the darker of the two because it is the rarer and more serious
@@ -176,9 +187,11 @@ Two idioms, kept visually consistent (both render as a coloured dot plus a label
   useful (Sleep Duration → Score, the EP charts). Configured with `usePointStyle:true`.
 - **HTML `.shape-key`** in the card header — used where the categories are per-point
   encodings inside a single dataset, which Chart.js cannot legend on its own: HRV Status,
-  Recovery Vitals, Sleep Consistency. The two load charts deliberately have none: their dot
-  zones and Garmin's washes live in the ⓘ panel and the tooltip, so the row under each
-  header holds only the overlay toggles (and the HRV key while that overlay is on).
+  Recovery Vitals, Sleep Consistency. The three model charts deliberately have none: their
+  dot zones and Garmin's washes live in the ⓘ panel and the tooltip, so the row above each
+  plot holds only the HRV key while that overlay is on. The **ratio chart** is the
+  exception the other way: its three lines differ by dash, which Chart.js's point-style
+  legend cannot show, so it has an HTML key with drawn line samples and no Chart.js legend.
 
 Where two charts sit side by side, their legends must agree in **colour, label, and
 order**. The sleep pair is the reference case: both use the shared quality scale in the
@@ -191,8 +204,9 @@ same Excellent → Good → Fair → Poor order.
 
 **Training tab** — Year-over-Year summary cards, then:
 1. Cumulative EP | Monthly EP
-2. 7-Day Acute EP *(full width)*
-3. Garmin 7-Day Acute Load *(full width)*
+2. Training Load *(full width)* — a tile per model, a verdict line, the ratio chart
+3. Training Load detail *(full width)* — 7-Day Acute EP · Garmin 7-Day Acute Load ·
+   RQ 7-Day Acute 訓練指數, one at a time by tab
 4. Recent 8 Weeks — Load Summary *(full width)*
 5. Distribution by Category | 專項訓練 Seasonality — EPH by season on the 劍 / 劍中劍 courses
 6. 專項訓練 Long Runs | Course Heatmap, Slope % vs. EP — every >20 km 專項 session as a
@@ -205,11 +219,23 @@ width the other nine columns leave and ellipsizes the rest (full name on hover).
 1440px the table fits its half without scrolling sideways; narrower than that it scrolls
 inside the card.
 
-The two load charts sit one above the other, each with a full-width row, because they are
-two readings of the same thing — a ratio against your own preparation built from EP, and
-Garmin's own ratio against its own chronic load — and the 1-year scope needs the width.
-Both plots share one height (`#rolling-box`, `#garminload-box`: 300px, then 240px and
-220px at the tablet and phone breakpoints), so the two read at the same size.
+The three load models are three readings of the same thing — a ratio against your own
+preparation — so rows 2–3 read them through that one number first. Row 2 answers "am I
+overloaded?" without reading a chart: a tile per model (ratio, zone in words and a glyph,
+acute and chronic, how fresh the source is), a verdict ("2 of 3 in range. ↑ Garmin over 1.2×
+at 1.31×; no model past 1.5×."), then all three ratios on one axis — the only view where the
+models can be compared, since their raw units (EP/wk, Garmin load, 訓練指數/wk) cannot.
+Row 3 keeps each model's own chart in its own units, one at a time by tab, so the page
+spends one chart's height on detail instead of three.
+
+The two cards behave as one: one scope (`#load-scope-pills`) drives both, the two plots
+share one height (`#ratio-box`, `#rolling-box`, `#garminload-box`, `#rq-box`: 300px, then
+240px and 220px at the tablet and phone breakpoints), their left axes are one width
+(`alignLoadAxis`), and their right edges are levelled after every draw (`alignLoadCharts`)
+— so a date sits at the same x on both, including while a model chart shows its VO₂ axis.
+Pointing at a day on either marks it on the other (dot, tooltip, dashed crosshair), matched
+by date key. A model whose sheet is missing loses its tile, its ratio line and its tab;
+the tiles reflow to two or one across.
 
 **Recovery tab** — two paired rows:
 1. Sleep Duration → Score | Sleep Consistency
@@ -251,26 +277,32 @@ Chart.js manages only the bitmap and DPR. Paired cards get their heights tuned s
 ### Pills
 
 - `.rpill` — **scope**. Changes the time window shown. Never changes what is computed:
-  derived series are calculated over full history and sliced afterwards. The two load
-  charts offer 4 wk · 8 wk · 13 wk · 1 year (28 / 56 / 91 / 365 days); the Recovery charts
+  derived series are calculated over full history and sliced afterwards. The Training Load
+  section has one set for both its cards, 4 wk · 8 wk · 13 wk · 1 year (28 / 56 / 91 / 365
+  days); the Recovery charts
   keep 26 wk as their longest, and Body Composition offers 4 · 8 · 13 wk (default 8). Its
   stat cards stay on the latest reading whatever the scope; its note gives the change over
   the scope.
 - `.mpill` — **metric**. Changes which series the chart plots.
 
-On both load charts the optional series — the chronic line (Chronic EP / Chronic Load, grey
+On the three model charts the optional series — the chronic line (Chronic EP / Chronic Load / Chronic 訓練指數, grey
 like every reference), VO₂ Max and HRV Status — are **Chart.js legend entries**, not pills:
 the same show/hide as Acute and the Chronic band, hidden (struck through) by default, and
 absent when their column has no data. The HRV key joins the shape-key row only while that
-overlay is showing.
+overlay is showing. Each chart keeps its own overlay state, and it survives tab switches.
+
+- `.load-tab` — **model**. The tabs on the Training Load detail card pick which model's chart
+  shows; only the shown one is drawn. Arrow keys move between them.
 
 An **ⓘ** beside a chart title opens a glossary panel (`.info-btn` + `.info-pop`): hover on a
 pointer device, tap or click to pin, Escape or a click elsewhere to close. It sits outside
 `.section-title`, so PNG export still writes the bare title.
 
 A pill row is for view state only. A parameter that defines what a metric *means* does not
-get pills — Chronic EP's 28-day window is fixed for exactly this reason, and the header
-note names it (`chronic … (28 d EWMA)`) so the constant stays visible.
+get pills — Chronic EP's 28-day window is fixed for exactly this reason, and the section's
+ⓘ names it so the constant stays visible. The Training Load section has one ⓘ for all
+three models (`.info-pop-wide`, scrolls past 70vh): shared zones, band and spike line once,
+then each model's own definition — the EP and Garmin ones in the owner's own words.
 
 ## Responsive
 
@@ -278,7 +310,7 @@ note names it (`chronic … (28 d EWMA)`) so the constant stays visible.
 |---|---|
 | ≤ 1200px | stat grids **inside** a `.two-col` drop to 2×2 — 4 across in a half-width column crushes to ~110px per card; the Long Runs \| Course Heatmap row stacks, and the table goes back to a 440px cap |
 | ≤ 900px | `.two-col` and `.grid-2x2` collapse to one column; all stat grids 2×2; chart heights reduced |
-| ≤ 600px | `isPhone()` — smaller fonts, fewer axis ticks, legends move to the bottom, some point radii shrink |
+| ≤ 600px | `isPhone()` — smaller fonts, fewer axis ticks, legends move to the bottom, some point radii shrink; the Training Load tiles stack one per row and the model tabs wrap |
 
 `isPhone()` is a JS-side breakpoint read at render time, not a media query, because it
 changes Chart.js options rather than CSS. The resize handler only does a full re-render

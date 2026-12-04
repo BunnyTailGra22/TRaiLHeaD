@@ -152,12 +152,9 @@ main { padding: 20px 24px; }
 .grid-2x2 .chart-box { height: 220px; }
 /* Training tab: paired rows share a height so each two-col row aligns */
 #cumul-box, #monthly-box, #box-box, #focus-box { height: 280px; }
-/* The two load charts each have a full-width row (7-Day Acute EP above Garmin 7-Day
-   Acute Load). Both carry the same overlay row above the plot, so one shared height
-   keeps the two plots the same size when they are read one above the other. */
-#rolling-box, #garminload-box { height: 300px; }
-/* RQ 7-Day Acute 訓練指數 sits right under them on the same date axis, at the same height. */
-#rq-box { height: 300px; }
+/* Training Load: the ratio chart in card 1 and the active model's chart in card 2 sit
+   one above the other on the same date axis, at one shared height. */
+#ratio-box, #rolling-box, #garminload-box, #rq-box { height: 300px; }
 /* Recovery row 2 pairs HRV with Vitals. Vitals carries an extra metric-pill row above
    its chart, so bio-box gets that height back to keep the two plot areas level. */
 #bio-box   { height: 330px; }
@@ -258,6 +255,43 @@ main { padding: 20px 24px; }
 .lr-pair .longrun-fill { position: relative; flex: 1 1 auto; min-height: 320px; }
 .lr-pair .longrun-fill > .longrun-scroll { position: absolute; inset: 0; max-height: none; }
 
+/* TRAINING LOAD — summary tiles, verdict, key, and the detail card's model tabs. A tile
+   that is out of range takes a tint of its zone colour; the zone is also named in words
+   with a glyph (✓ ↑ ↓ ⚠), so colour is never the only signal. */
+.load-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.load-tiles.n2 { grid-template-columns: repeat(2, 1fr); }
+.load-tiles.n1 { grid-template-columns: 1fr; }
+.load-tiles > * { min-width: 0; }
+.load-tile { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--card); }
+.load-tile.zone-above, .load-tile.zone-below { background: rgba(192,133,82,0.10); border-color: rgba(192,133,82,0.45); }
+.load-tile.zone-red { background: rgba(171,90,82,0.12); border-color: rgba(171,90,82,0.55); }
+.load-tile .lt-src { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.load-tile .lt-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 2px; }
+.load-tile .lt-val { font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.load-tile .lt-zone { font-size: 13px; font-weight: 600; }
+.load-tile .lt-meta { font-size: 11px; color: var(--muted); }
+.load-tile .lt-asof { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.load-tile .lt-asof.behind { color: #c08552; font-weight: 600; }
+.load-verdict { font-size: 13px; margin: 12px 2px 10px; }
+.load-verdict b { font-weight: 700; }
+.load-verdict:empty { display: none; }
+.load-key { margin-bottom: 8px; }
+#load-scope-pills { margin-left: auto; }
+.load-key i.lk-line { display: inline-block; width: 20px; vertical-align: middle; border-top-width: 2.5px; }
+.load-key i.lk-band { display: inline-block; width: 12px; height: 10px; border-radius: 2px; background: var(--band); }
+.load-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: var(--card2); border-radius: 10px; padding: 4px; }
+.load-tab { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
+  padding: 7px 12px; border-radius: 7px; cursor: pointer; min-height: 32px; touch-action: manipulation; }
+.load-tab:hover { color: var(--text); }
+.load-tab.active { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+.load-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.load-tab[hidden], .load-pane[hidden] { display: none; }
+/* The section ⓘ covers all three models, so it gets more room and scrolls if it must. */
+.info-pop.info-pop-wide { width: min(560px, calc(100vw - 56px)); max-height: min(70vh, 640px); overflow: auto; }
+.info-pop dt.info-sec { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 10px;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
 /* EMPTY */
 .empty { text-align: center; padding: 40px; color: var(--muted); }
 .empty p { margin-top: 8px; font-size: 12px; }
@@ -292,7 +326,10 @@ main { padding: 20px 24px; }
   .config-grid   { grid-template-columns: 1fr; }
   .config-cols   { grid-template-columns: repeat(2, 1fr); }
   .grid-2x2 .chart-box { height: 200px; }
-  #cumul-box, #monthly-box, #rolling-box, #garminload-box, #rq-box, #box-box, #focus-box { height: 240px; }
+  #cumul-box, #monthly-box, #ratio-box, #rolling-box, #garminload-box, #rq-box, #box-box, #focus-box { height: 240px; }
+  .load-tiles { gap: 8px; }
+  .load-tile { padding: 10px 12px; }
+  .load-tile .lt-val { font-size: 24px; }
   #bio-box   { height: 240px; }
   #vitals-box { height: 260px; }
   #hrvrhr-box, #body-box { height: 260px; }
@@ -318,7 +355,10 @@ main { padding: 20px 24px; }
   .chart-card { padding: 14px; }
   .chart-header { flex-direction: column; align-items: flex-start; gap: 10px; }
   .grid-2x2 .chart-box { height: 180px; }
-  #cumul-box, #monthly-box, #rolling-box, #garminload-box, #rq-box, #box-box, #focus-box { height: 220px; }
+  #cumul-box, #monthly-box, #ratio-box, #rolling-box, #garminload-box, #rq-box, #box-box, #focus-box { height: 220px; }
+  /* Three tiles stack on a phone; each becomes one compact row. */
+  .load-tiles, .load-tiles.n2 { grid-template-columns: 1fr; }
+  .load-tab { font-size: 11px; padding: 6px 9px; }
   #bio-box   { height: 220px; }
   #vitals-box { height: 240px; }
   #hrvrhr-box, #body-box { height: 240px; }
@@ -486,92 +526,59 @@ main { padding: 20px 24px; }
     </div>
   </div>
 
-  <!-- ROWS 2–3: the two load models, one per row and full width, so their 1-year views
-       have room — this dashboard's own ACWR over EP, then Garmin's own Acute Load
-       against its own Chronic Load. -->
-    <div class="chart-card">
-      <div class="chart-header">
-        <div class="title-wrap">
-          <div class="section-title" style="margin:0">7-Day Acute EP</div>
-          <button type="button" class="info-btn" aria-label="About this chart" aria-expanded="false" aria-controls="overload-info">i</button>
-          <div class="info-pop" id="overload-info"></div>
-        </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          <div id="overload-note" style="font-size:11px;color:var(--muted)"></div>
-          <!-- view scope only, in days — the chronic window itself is fixed at 28 d -->
-          <div class="range-pills" id="overload-scope-pills">
-            <div class="rpill" data-days="28">4 wk</div>
-            <div class="rpill active" data-days="56">8 wk</div>
-            <div class="rpill" data-days="91">13 wk</div>
-            <div class="rpill" data-days="365">1 year</div>
-          </div>
-        </div>
+  <!-- ROWS 2–3: TRAINING LOAD. Three load models — this dashboard's own ACWR over EP,
+       Garmin's own Acute vs Chronic Load, and Running Quotient's 訓練指數 — read through
+       the one number they share, Load Ratio (ACWR) = Acute ÷ Chronic. Card 1 answers
+       "am I overloaded?": a tile per model, a one-line verdict, and the three ratios on
+       one axis. Card 2 shows one model at a time in its own units, picked by tab. One
+       scope (card 1) drives both cards, and hovering a day on either highlights it on
+       the other. A model whose sheet is missing drops out of all three places. -->
+  <div class="chart-card" id="load-card">
+    <div class="chart-header">
+      <div class="title-wrap">
+        <div class="section-title" style="margin:0">Training Load — Acute ÷ Chronic</div>
+        <button type="button" class="info-btn" aria-label="About this section" aria-expanded="false" aria-controls="load-info">i</button>
+        <div class="info-pop info-pop-wide" id="load-info"></div>
       </div>
-      <!-- No static key: the dot zones and the Recovery/Strained washes are defined in the
-           ⓘ panel and named in the tooltip. Overlays are toggled from the chart legend;
-           this row only carries the HRV status key while that overlay is showing. -->
-      <div class="shape-key" style="margin-bottom:8px">
-        <!-- filled from HRV_STATUS by the renderer, shown only while the HRV overlay is on -->
-        <span id="overload-hrv-key" hidden></span>
+      <!-- view scope only, in days — every model is computed over full history -->
+      <div class="range-pills" id="load-scope-pills">
+        <div class="rpill" data-days="28">4 wk</div>
+        <div class="rpill active" data-days="56">8 wk</div>
+        <div class="rpill" data-days="91">13 wk</div>
+        <div class="rpill" data-days="365">1 year</div>
       </div>
+    </div>
+    <div class="load-tiles" id="load-tiles"></div>
+    <div class="load-verdict" id="load-verdict"></div>
+    <!-- Line styles as well as colours, so the three models never rely on hue alone. -->
+    <div class="shape-key load-key" id="load-key"></div>
+    <div class="chart-box" id="ratio-box"><canvas id="ratio-chart"></canvas></div>
+  </div>
+
+  <div class="chart-card" id="loaddetail-card">
+    <div class="chart-header">
+      <div class="load-tabs" role="tablist" aria-label="Load model">
+        <button type="button" class="load-tab active" role="tab" aria-selected="true" data-model="ep">7-Day Acute EP</button>
+        <button type="button" class="load-tab" role="tab" aria-selected="false" data-model="garmin">Garmin 7-Day Acute Load</button>
+        <button type="button" class="load-tab" role="tab" aria-selected="false" data-model="rq">RQ 7-Day Acute 訓練指數</button>
+      </div>
+    </div>
+    <!-- One pane per model; only the active one is shown and drawn. Overlays (chronic
+         line, VO₂ Max, HRV Status) are toggled from each chart's legend; the HRV key
+         row only shows while that overlay is on. -->
+    <div class="load-pane" data-model="ep">
+      <div class="shape-key" style="margin-bottom:8px"><span id="overload-hrv-key" hidden></span></div>
       <div class="chart-box" id="rolling-box"><canvas id="rolling-chart"></canvas></div>
     </div>
-
-    <!-- hidden by the renderer when the TrainingLoad tab is missing -->
-    <div class="chart-card" id="garminload-card">
-      <div class="chart-header">
-        <div class="title-wrap">
-          <div class="section-title" style="margin:0">Garmin 7-Day Acute Load</div>
-          <button type="button" class="info-btn" aria-label="About this chart" aria-expanded="false" aria-controls="garminload-info">i</button>
-          <div class="info-pop" id="garminload-info"></div>
-        </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          <div id="garminload-note" style="font-size:11px;color:var(--muted)"></div>
-          <div class="range-pills" id="garminload-scope-pills">
-            <div class="rpill" data-days="28">4 wk</div>
-            <div class="rpill active" data-days="56">8 wk</div>
-            <div class="rpill" data-days="91">13 wk</div>
-            <div class="rpill" data-days="365">1 year</div>
-          </div>
-        </div>
-      </div>
-      <!-- No static key: the dot zones and the Recovery/Strained washes are defined in the
-           ⓘ panel and named in the tooltip. Overlays are toggled from the chart legend;
-           this row only carries the HRV status key while that overlay is showing. -->
-      <div class="shape-key" style="margin-bottom:8px">
-        <!-- filled from HRV_STATUS by the renderer, shown only while the HRV overlay is on -->
-        <span id="garminload-hrv-key" hidden></span>
-      </div>
+    <div class="load-pane" data-model="garmin" hidden>
+      <div class="shape-key" style="margin-bottom:8px"><span id="garminload-hrv-key" hidden></span></div>
       <div class="chart-box" id="garminload-box"><canvas id="garminload-chart"></canvas></div>
     </div>
-
-    <!-- Running Quotient's 訓練指數, read from RQ_Sync_Sheet (a separate spreadsheet the
-         RQ sync writes), as a third acute-vs-chronic load chart. Same date axis and scopes
-         as the two load charts above. Hidden when that sheet can't be read or has no rows. -->
-    <div class="chart-card" id="rq-card">
-      <div class="chart-header">
-        <div class="title-wrap">
-          <div class="section-title" style="margin:0">RQ 7-Day Acute 訓練指數</div>
-          <button type="button" class="info-btn" aria-label="About this chart" aria-expanded="false" aria-controls="rq-info">i</button>
-          <div class="info-pop" id="rq-info"></div>
-        </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          <div id="rq-note" style="font-size:11px;color:var(--muted)"></div>
-          <div class="range-pills" id="rq-scope-pills">
-            <div class="rpill" data-days="28">4 wk</div>
-            <div class="rpill active" data-days="56">8 wk</div>
-            <div class="rpill" data-days="91">13 wk</div>
-            <div class="rpill" data-days="365">1 year</div>
-          </div>
-        </div>
-      </div>
-      <div class="shape-key" style="margin-bottom:8px">
-        <!-- filled from HRV_STATUS by the renderer, shown only while the HRV overlay is on -->
-        <span id="rq-hrv-key" hidden></span>
-      </div>
+    <div class="load-pane" data-model="rq" hidden>
+      <div class="shape-key" style="margin-bottom:8px"><span id="rq-hrv-key" hidden></span></div>
       <div class="chart-box" id="rq-box"><canvas id="rq-chart"></canvas></div>
     </div>
-
+  </div>
   <!-- ROW 4: the weekly table, full width — it has eight columns and was scrolling
        sideways inside a half-width card. -->
   <div class="chart-card">
@@ -884,7 +891,8 @@ const TH = () => {
            card:v('--card'), bg:v('--bg'), grid:v('--grid'), band:v('--band'),
            tipBg:v('--tip-bg'), tipTitle:v('--tip-title'), vo2:v('--vo2'),
            recovery:v('--shade-recovery'), strained:v('--shade-strained'),
-           fatigue:v('--shade-fatigue'), hrvLine:v('--hrvrhr-hrv'), rhrLine:v('--hrvrhr-rhr') };
+           fatigue:v('--shade-fatigue'), hrvLine:v('--hrvrhr-hrv'), rhrLine:v('--hrvrhr-rhr'),
+           road:v('--road'), mauve:v('--hrv') };
 };
 const rgba = (hex, a) => {
   const h = String(hex).trim().replace('#','');
@@ -935,7 +943,8 @@ if (window.matchMedia) {
 // instead, at 2x for a usable resolution.
 function exportCardPng(btn) {
   const card = btn.closest('.chart-card');
-  const src  = card.querySelector('canvas');
+  // A card with tabbed panes (Training Load's model card) exports the pane on show.
+  const src  = card.querySelector('.load-pane:not([hidden]) canvas') || card.querySelector('canvas');
   // A chart on a hidden panel, or one that has not drawn yet, has a 0-size bitmap;
   // drawImage throws on that, so refuse rather than error out.
   if (!src || !src.width || !src.height) {
@@ -959,7 +968,8 @@ function exportCardPng(btn) {
   c.arcTo(x0, y1, x0, y0, r); c.arcTo(x0, y0, x1, y0, r);
   c.closePath(); c.fill(); c.stroke();
 
-  const title = (card.querySelector('.section-title') || {}).textContent || 'chart';
+  const title = (card.querySelector('.load-tab.active') || card.querySelector('.section-title') || {})
+                  .textContent || 'chart';
   const note  = (card.querySelector('.chart-header div[id$="-note"]') || {}).textContent || '';
   // Text shrinks to fit the card rather than running off its edge. The bitmap is only
   // as wide as the canvas, so on a 1x display a long title would otherwise clip.
@@ -1440,9 +1450,7 @@ function renderAll(sessions, sleepMap) {
   _sessions = sessions; _sleepMap = sleepMap;
   renderSummaryCards(sessions);
   buildMonthlyYearPills(sessions);
-  renderRollingChart(sessions);
-  renderGarminLoad();
-  renderRQ();
+  renderLoadSection();   // tiles, verdict, ratio chart, and the active model's chart
   buildCumulChart(sessions, _activeCumulMetric);
   renderFocusChart(sessions);   // running activities only
   renderBoxChart(sessions);
@@ -1844,7 +1852,10 @@ let _rollingChart = null;
 // daily EP. Both read the same gap-free daily series independently — chronic is not a
 // second smoothing of acute — so the ratio compares current load against an independent
 // measure of preparation.
-let _overloadDays = 56;     // x-axis scope in days: 28 / 56 / 91 / 365 (4 / 8 / 13 wk, 1 year)
+// x-axis scope in days: 28 / 56 / 91 / 365 (4 / 8 / 13 wk, 1 year). ONE scope for the whole
+// Training Load section — the ratio chart and whichever model chart is showing — so the
+// two always span the same dates.
+let _loadDays = 56;
 
 // Acute EP — exponential decay applied to past workouts. A workout logged today
 // contributes 100% of its EP; every day after, its weight is multiplied by ACUTE_DECAY,
@@ -1875,8 +1886,8 @@ const ACWR_LO    = 0.8;
 const ACWR_HI    = 1.2;
 const ACWR_SPIKE = 1.5;
 
-// Shared by BOTH load charts — 7-Day Acute EP and Garmin 7-Day Acute Load — so each zone
-// reads the same colour across the pair sitting side by side, and the reference apparatus
+// Shared by ALL the load charts — 7-Day Acute EP, Garmin 7-Day Acute Load, RQ and the ratio
+// chart — so each zone reads the same colour across the section, and the reference apparatus
 // (chronic line, band fill) stays grey so nothing competes with the reading. Orange and red
 // are the dashboard's existing orange and red (HRV Unbalanced and Low), so they mean
 // "drifting" and "alarm" here too.
@@ -1925,15 +1936,14 @@ function computeAcuteChronic(sessions, load = s => s.ep) {
   });
 }
 
-// Which zone a day's ratio falls in — one table for BOTH load charts, built from each
-// chart's own thresholds, so colours, sizes and wording can't drift apart across the pair.
+// Which zone a day's ratio falls in — one table for ALL the load charts, built from each
+// chart's own thresholds, so colours, sizes and wording can't drift apart across them.
 // Most severe first, so a ratio only ever gets one zone. Every dot is the same size
 // (LOAD_DOT_R): green and orange share a lightness, so in / out of range is carried by
 // position against the grey band as well as by colour, and the tooltip names the zone.
-// The grey band runs Chronic x lo to x top, and the two charts differ there: 7-Day Acute
-// EP's band is exactly the green range (top = hi), Garmin's reaches the red threshold
-// (top = over), so its 1.2–1.5 orange strip sits inside the band. Only the tips that
-// describe a dot's place against the band depend on it.
+// The grey band runs Chronic x lo to x top; on every load chart today top = hi, the green
+// range. `top` stays a parameter so a wider band (as Garmin's 0.8–1.5 once was) keeps the
+// tips that describe a dot's place against it truthful.
 function loadZones(lo, hi, over, top = hi) {
   const wide = top > hi;
   return [
@@ -1957,7 +1967,7 @@ const _acuteEpOverlay = { chronic: false, vo2: false, hrv: false };
 function renderRollingChart(sessions) {
   // Computed over FULL history so the band is already "warmed up" at the left edge
   const all = computeAcuteChronic(sessions);
-  const series = all.slice(Math.max(0, all.length - _overloadDays));
+  const series = all.slice(Math.max(0, all.length - _loadDays));
 
   const r1 = v => v == null ? null : +v.toFixed(1);
   const acute   = series.map(d => r1(d.acute));
@@ -1965,6 +1975,7 @@ function renderRollingChart(sessions) {
   const chronic = series.map(d => r1(d.chronic));
   const lower   = series.map(d => d.chronic == null ? null : r1(d.chronic * ACWR_LO));
   const upper   = series.map(d => d.chronic == null ? null : r1(d.chronic * ACWR_HI));
+  const spike   = series.map(d => d.chronic == null ? null : r1(d.chronic * ACWR_SPIKE));
   const labels  = series.map(d => d.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
   // Local date keys: the join for Garmin's washes and for both overlays.
   const keys    = series.map(d => localDayKey(d.date));
@@ -1972,18 +1983,6 @@ function renderRollingChart(sessions) {
   // A day with no chronic yet can't be scored: a grey dot.
   const zones     = series.map(d => acwrZone(d.ratio));
   const dotColors = zones.map(z => z ? z.color : LOAD_REF);
-
-  const noteEl = document.getElementById('overload-note');
-  if (noteEl) {
-    const t = series[series.length - 1];
-    if (!t) noteEl.textContent = '';
-    else if (t.ratio == null) {
-      noteEl.textContent = `acute ${t.acute.toFixed(0)} EP/wk · chronic needs ${CHRONIC_DAYS} d of history`;
-    } else {
-      noteEl.textContent = `ACWR ${t.ratio.toFixed(2)} — ${acwrZone(t.ratio).label} · acute `
-        + `${t.acute.toFixed(0)} · chronic ${t.chronic.toFixed(0)} EP/wk (${CHRONIC_DAYS} d EWMA)`;
-    }
-  }
 
   // Garmin's Recovery/Strained stretches, joined onto the EP grid BY DATE KEY — this
   // series starts in 2024 and the TrainingLoad tab in 2026, so index alignment would be
@@ -2011,9 +2010,10 @@ function renderRollingChart(sessions) {
       backgroundColor: TH().band, pointRadius: 0, pointHoverRadius: 0,   // light warm grey
       fill: '-1', tension: 0.35, order: 4, spanGaps: false },            // fills up to `upper`
     { label: 'Acute EP', data: acute, borderColor: LOAD_IN, borderWidth: 2,
-      pointRadius: loadDotR(_overloadDays), pointHoverRadius: LOAD_DOT_R + 2,
+      pointRadius: loadDotR(_loadDays), pointHoverRadius: LOAD_DOT_R + 2,
       pointBackgroundColor: dotColors, pointBorderColor: dotColors,
       fill: false, tension: 0.25, order: 1 },
+    spikeLine(spike, ACWR_SPIKE, 0.35),
   ];
   if (ov.have.chronic) datasets.push(
     { label: `Chronic EP (${CHRONIC_DAYS} d EWMA)`, data: chronic, overlayKey: 'chronic',
@@ -2022,7 +2022,7 @@ function renderRollingChart(sessions) {
       pointRadius: 0, pointHoverRadius: 0, fill: false, tension: 0.35, order: 2, spanGaps: false });
 
   const opts = chartOpts({ yLabel: 'EP per week' });
-  addLoadOverlays(ov, datasets, opts, [...acute, ...upper, ...lower]);
+  addLoadOverlays(ov, datasets, opts, [...acute, ...upper, ...lower, ...spike]);
   // 'upper' is the band's invisible edge; the HRV strip is keyed in the shape-key row.
   opts.plugins.legend.labels.filter = (item) => item.text !== 'upper';
   greenLegendSwatch(opts, 'Acute EP');
@@ -2051,12 +2051,23 @@ function renderRollingChart(sessions) {
   const ctx = document.getElementById('rolling-chart').getContext('2d');
   if (_rollingChart) _rollingChart.destroy();
   _rollingChart = new Chart(ctx, {
-    type:'line', data:{ labels, datasets }, options: opts, plugins: [_loadStatusBands],
+    type:'line', data:{ labels, datasets }, options: opts,
+    plugins: [_loadStatusBands, _loadCrosshair, _loadLink],
   });
+  _rollingChart.$loadKeys = keys;
+  alignLoadCharts();
+}
+
+// The red dashed line at Chronic × the spike threshold, on all three model charts: past it
+// a dot turns red. Drawn from chronic, so it follows the band; never in the tooltip.
+function spikeLine(data, over, tension) {
+  return { label: `Spike (${over}× chronic)`, data, borderColor: LOAD_RED, borderWidth: 1.25,
+           borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 0, fill: false, tension,
+           order: 3, spanGaps: false };
 }
 
 // ── LOAD-CHART OVERLAYS ───────────────────────────────────────────────────────
-// Optional overlays on BOTH load charts, each off by default, independent of the other,
+// Optional overlays on ALL three model charts, each off by default, independent of the others,
 // and toggled per chart. VO₂ Max is a number, so it gets a right-hand axis; HRV Status is
 // a category, so it gets a strip of status markers along the top rather than a second
 // scale it has no use for. Both are joined to a chart BY DATE KEY, so they line up on the
@@ -2199,23 +2210,22 @@ const overlayTip = (ov, i) => [
 // ── GARMIN 7-DAY ACUTE LOAD ───────────────────────────────────────────────────
 // Garmin's own Acute Load against its own Chronic Load: a grey band at Chronic x 0.8 to
 // x 1.2, and each day's dot coloured by its Load Ratio (Acute / Chronic). Nothing here
-// is derived from EP — this is the second opinion beside 7-Day Acute EP.
+// is derived from EP — this is the second opinion to 7-Day Acute EP.
 let _garminLoadChart = null;
-let _garminLoadDays = 56;                   // x-axis scope in days: 28 / 56 / 91 / 365
-// Garmin's flagged states, painted as washes behind BOTH load charts.
+// Garmin's flagged states, painted as washes behind every load chart.
 const FLAG_STATES = ['RECOVERY', 'STRAINED'];
 
-// Chronic band — Garmin's own Chronic Load x 0.8 to x 1.5, i.e. Load Ratio (Acute /
-// Chronic) 0.8–1.5: its top edge is the red threshold, and green dots are the narrower
-// 0.8–1.2 inside it. Deliberately wider than 7-Day Acute EP's 0.8–1.2 band. Garmin's two
-// loads share one unit, so the band goes straight onto the acute axis.
+// Chronic band — Garmin's own Chronic Load x 0.8 to x 1.2, i.e. Load Ratio (Acute /
+// Chronic) 0.8–1.2: exactly the green range, the same band as 7-Day Acute EP and RQ, so a
+// grey band means one thing on all three. The red threshold (1.5x) is its own dashed line.
+// Garmin's two loads share one unit, so the band goes straight onto the acute axis.
 const GARMIN_BAND_LO  = 0.8;
 const GARMIN_BAND_HI  = 1.2;              // green / orange edge
 const GARMIN_RED_OVER = 1.5;              // past this the dot turns red
-const GARMIN_BAND_TOP = GARMIN_RED_OVER;  // the band's top edge is the red threshold
+const GARMIN_BAND_TOP = GARMIN_BAND_HI;   // the band is the green range
 
 // Dot colour = which zone the day's Load Ratio falls in — the same zones, colours and
-// sizes as 7-Day Acute EP above it (loadZones), on Garmin's own thresholds.
+// sizes as 7-Day Acute EP (loadZones), on Garmin's own thresholds.
 const GARMIN_ZONES = loadZones(GARMIN_BAND_LO, GARMIN_BAND_HI, GARMIN_RED_OVER, GARMIN_BAND_TOP);
 // Recomputed from the two loads rather than read from the sheet's Load Ratio column:
 // Garmin TRUNCATES that column to one decimal (308 of 313 rows match a floor), so a
@@ -2224,7 +2234,7 @@ const garminRatio = d => (d.acute != null && d.chronic) ? d.acute / d.chronic : 
 const garminZone  = r => r == null ? null : GARMIN_ZONES.find(z => z.test(r));
 
 // Overlay toggles for this chart (see LOAD-CHART OVERLAYS above). Chronic Load is an
-// overlay here as Chronic EP is on the chart above: the band is always drawn from it, the line —
+// overlay here as Chronic EP is on the EP chart: the band is always drawn from it, the line —
 // the band's 1.0x middle — only on ask.
 const _garminOverlay = { chronic: false, vo2: false, hrv: false };
 
@@ -2238,11 +2248,10 @@ function loadGridEnd() {
 }
 
 function renderGarminLoad() {
-  const card = document.getElementById('garminload-card');
   const tl = _trainingLoad;
-  // The TrainingLoad tab starts far later than Activities, and may be absent entirely.
-  if (!tl.length) { if (card) card.style.display = 'none'; return; }
-  if (card) card.style.display = '';
+  // The TrainingLoad tab starts far later than Activities, and may be absent entirely —
+  // then its tab is hidden (renderLoadSection) and there is nothing to draw.
+  if (!tl.length) return;
 
   // Same calendar-day axis as 7-Day Acute EP: the last N local days ending on the EP
   // grid's end, joined BY DATE KEY. A day with no TrainingLoad row (before the tab
@@ -2253,7 +2262,7 @@ function renderGarminLoad() {
   tl.forEach(d => { tlByKey[d.key] = d; });
   const end = loadGridEnd();
   const series = [];
-  for (let i = _garminLoadDays - 1; i >= 0; i--) {
+  for (let i = _loadDays - 1; i >= 0; i--) {
     const date = new Date(end.getFullYear(), end.getMonth(), end.getDate() - i);
     const key = localDayKey(date), row = tlByKey[key];
     series.push(row ? { ...row, date, key }
@@ -2264,6 +2273,7 @@ function renderGarminLoad() {
   // Null-safe: a row with no Chronic Load leaves a gap in the band, never an invented one.
   const bandLo = series.map(d => d.chronic == null ? null : d.chronic * GARMIN_BAND_LO);
   const bandHi = series.map(d => d.chronic == null ? null : d.chronic * GARMIN_BAND_TOP);
+  const spike  = series.map(d => d.chronic == null ? null : d.chronic * GARMIN_RED_OVER);
 
   const ov = loadOverlays(_garminOverlay, 'garminload', series.map(d => d.key),
                          { chronic: tl.some(d => d.chronic != null) });
@@ -2272,26 +2282,14 @@ function renderGarminLoad() {
   const zones     = series.map(d => garminZone(garminRatio(d)));
   const dotColors = zones.map(z => z ? z.color : LOAD_REF);
 
-  // Ratio leads, the way the 7-Day Acute EP note above it reads.
-  const noteEl = document.getElementById('garminload-note');
-  if (noteEl) {
-    // The latest day Garmin has reported, not the grid's last slot, which can be empty.
-    const t = [...series].reverse().find(d => d.acute != null) || tl[tl.length - 1];
-    const r = garminRatio(t), z = garminZone(r);
-    const acuteTxt = `acute ${t.acute === null ? '—' : t.acute.toFixed(0)} (7d)`;
-    noteEl.textContent = z
-      ? `ACWR ${r.toFixed(2)} — ${z.label} · ${acuteTxt} · chronic ${t.chronic.toFixed(0)} (28d)`
-      : `${acuteTxt} · chronic n/a`;
-  }
-
   const datasets = [{
     label: 'Acute Load', data: acute, borderColor: LOAD_IN, borderWidth: 2,
-    pointRadius: loadDotR(_garminLoadDays), pointHoverRadius: LOAD_DOT_R + 2,
+    pointRadius: loadDotR(_loadDays), pointHoverRadius: LOAD_DOT_R + 2,
     pointBackgroundColor: dotColors, pointBorderColor: dotColors,
     spanGaps: false, fill: false, tension: 0.25, order: 1,
-  }];
+  }, spikeLine(spike, GARMIN_RED_OVER, 0.25)];
   // Chronic Load overlay — the line itself, drawn exactly like Chronic EP on the chart
-  // above it: grey, dashed, no points, a gap wherever a row has no Chronic Load.
+  // on the EP chart: grey, dashed, no points, a gap wherever a row has no Chronic Load.
   if (ov.have.chronic) datasets.push({
     label: 'Chronic Load (28d)', data: series.map(d => d.chronic), overlayKey: 'chronic',
     hidden: !_garminOverlay.chronic, borderColor: LOAD_REF,
@@ -2300,7 +2298,7 @@ function renderGarminLoad() {
   });
   // Band last in the legend and drawn first: an invisible upper bound, then the lower
   // bound filled up to it — the same construction, grey and fill as the range band
-  // on 7-Day Acute EP, so a grey band means one thing across the pair.
+  // on 7-Day Acute EP, so a grey band means one thing on every load chart.
   datasets.push(
     { label: 'upper', data: bandHi, borderColor: 'transparent', pointRadius: 0,
       pointHoverRadius: 0, fill: false, tension: 0.25, order: 4, spanGaps: false },
@@ -2309,7 +2307,7 @@ function renderGarminLoad() {
       pointHoverRadius: 0, fill: '-1', tension: 0.25, order: 4, spanGaps: false },
   );
   const opts = chartOpts({ yLabel: 'Garmin load' });
-  addLoadOverlays(ov, datasets, opts, [...acute, ...bandLo, ...bandHi]);
+  addLoadOverlays(ov, datasets, opts, [...acute, ...bandLo, ...bandHi, ...spike]);
   // 'upper' is the band's invisible edge; the HRV strip is keyed in the shape-key row.
   opts.plugins.legend.labels.filter = (item) => item.text !== 'upper';
   greenLegendSwatch(opts, 'Acute Load');
@@ -2348,8 +2346,11 @@ function renderGarminLoad() {
   const ctx = document.getElementById('garminload-chart').getContext('2d');
   if (_garminLoadChart) _garminLoadChart.destroy();
   _garminLoadChart = new Chart(ctx, {
-    type: 'line', data: { labels, datasets }, options: opts, plugins: [_loadStatusBands],
+    type: 'line', data: { labels, datasets }, options: opts,
+    plugins: [_loadStatusBands, _loadCrosshair, _loadLink],
   });
+  _garminLoadChart.$loadKeys = series.map(d => d.key);
+  alignLoadCharts();
 }
 
 // Garmin's Recovery/Strained stretches as vertical washes behind the line. Chart.js has
@@ -2383,25 +2384,23 @@ const _loadStatusBands = {
 // model, so the same thresholds as 7-Day Acute EP (ACWR_ZONES, band 0.8–1.2x). RQ's
 // history reaches back to 2015, so chronic is warm long before any view's left edge.
 let _rqChart = null;
-let _rqDays = 56;                  // x-axis scope in days: 28 / 56 / 91 / 365
 const _rqOverlay = { chronic: false, vo2: false, hrv: false };
 
 function renderRQ() {
-  const card = document.getElementById('rq-card');
-  // RQ_Sync_Sheet is optional: unreadable, empty, or sample data hides the card.
-  if (!_rq.length) { if (card) card.style.display = 'none'; return; }
-  if (card) card.style.display = '';
+  // RQ_Sync_Sheet is optional: unreadable, empty, or sample data hides its tab
+  // (renderLoadSection), and there is nothing to draw.
+  if (!_rq.length) return;
 
   const actsByKey = {};
   _rq.forEach(a => { (actsByKey[a.key] = actsByKey[a.key] || []).push(a); });
   const modelByKey = {};
   computeAcuteChronic(_rq, a => a.index).forEach(d => { modelByKey[localDayKey(d.date)] = d; });
 
-  // Same calendar-day axis as the two load charts, joined BY DATE KEY. A day past the
+  // Same calendar-day axis as the other load charts, joined BY DATE KEY. A day past the
   // model's end (a later-dated Garmin session RQ hasn't scored) is an empty slot.
   const end = loadGridEnd();
   const series = [];
-  for (let i = _rqDays - 1; i >= 0; i--) {
+  for (let i = _loadDays - 1; i >= 0; i--) {
     const date = new Date(end.getFullYear(), end.getMonth(), end.getDate() - i);
     const key = localDayKey(date), m = modelByKey[key];
     series.push({ date, key, acts: actsByKey[key] || [],
@@ -2414,20 +2413,11 @@ function renderRQ() {
   const chronic = series.map(d => r1(d.chronic));
   const lower   = series.map(d => d.chronic == null ? null : r1(d.chronic * ACWR_LO));
   const upper   = series.map(d => d.chronic == null ? null : r1(d.chronic * ACWR_HI));
+  const spike   = series.map(d => d.chronic == null ? null : r1(d.chronic * ACWR_SPIKE));
   const labels  = series.map(d => d.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
 
   const zones     = series.map(d => acwrZone(d.ratio));
   const dotColors = zones.map(z => z ? z.color : LOAD_REF);
-
-  // Ratio leads, as on the two charts above.
-  const noteEl = document.getElementById('rq-note');
-  if (noteEl) {
-    const t = [...series].reverse().find(d => d.acute != null);
-    if (!t) noteEl.textContent = '';
-    else if (t.ratio == null) noteEl.textContent = `acute ${t.acute.toFixed(0)} (7d) · chronic n/a`;
-    else noteEl.textContent = `ACWR ${t.ratio.toFixed(2)} — ${acwrZone(t.ratio).label} · `
-      + `acute ${t.acute.toFixed(0)} (7d) · chronic ${t.chronic.toFixed(0)} (${CHRONIC_DAYS}d)`;
-  }
 
   // Garmin's Recovery/Strained stretches, by date key, as behind the other two charts.
   const statusByKey = {};
@@ -2445,10 +2435,10 @@ function renderRQ() {
 
   const datasets = [{
     label: 'Acute 訓練指數', data: acute, borderColor: LOAD_IN, borderWidth: 2,
-    pointRadius: loadDotR(_rqDays), pointHoverRadius: LOAD_DOT_R + 2,
+    pointRadius: loadDotR(_loadDays), pointHoverRadius: LOAD_DOT_R + 2,
     pointBackgroundColor: dotColors, pointBorderColor: dotColors,
     spanGaps: false, fill: false, tension: 0.25, order: 1,
-  }];
+  }, spikeLine(spike, ACWR_SPIKE, 0.25)];
   if (ov.have.chronic) datasets.push({
     label: `Chronic 訓練指數 (${CHRONIC_DAYS} d EWMA)`, data: chronic, overlayKey: 'chronic',
     hidden: !_rqOverlay.chronic, borderColor: LOAD_REF,
@@ -2463,7 +2453,7 @@ function renderRQ() {
       pointHoverRadius: 0, fill: '-1', tension: 0.25, order: 4, spanGaps: false },
   );
   const opts = chartOpts({ yLabel: '訓練指數 per week' });
-  addLoadOverlays(ov, datasets, opts, [...acute, ...lower, ...upper]);
+  addLoadOverlays(ov, datasets, opts, [...acute, ...lower, ...upper, ...spike]);
   opts.plugins.legend.labels.filter = (item) => item.text !== 'upper';
   greenLegendSwatch(opts, 'Acute 訓練指數');
   overlayLegend(opts, _rqOverlay, renderRQ);
@@ -2493,9 +2483,301 @@ function renderRQ() {
   const ctx = document.getElementById('rq-chart').getContext('2d');
   if (_rqChart) _rqChart.destroy();
   _rqChart = new Chart(ctx, {
-    type: 'line', data: { labels, datasets }, options: opts, plugins: [_loadStatusBands],
+    type: 'line', data: { labels, datasets }, options: opts,
+    plugins: [_loadStatusBands, _loadCrosshair, _loadLink],
+  });
+  _rqChart.$loadKeys = keys;
+  alignLoadCharts();
+}
+// ── TRAINING LOAD SECTION ─────────────────────────────────────────────────────
+// The three models above, read through the one number they share: Load Ratio (ACWR) =
+// Acute ÷ Chronic. Card 1 holds a tile per model (today's ratio and zone), a one-line
+// verdict, and all three ratios on one axis; card 2 shows ONE model in its own units,
+// picked by tab. A model with no data (no TrainingLoad tab, no RQ sheet) drops out of
+// the tiles, the ratio chart and the tabs alike.
+//
+// Line hue AND dash tell the three apart on the ratio chart, so none relies on colour
+// alone; none uses a zone colour (green / orange / red), which there means a zone.
+const LOAD_MODELS = [
+  { id: 'ep',     name: '7-Day Acute EP',          short: 'EP',     unit: 'EP/wk',
+    hue: () => TH().text,  dash: [],     css: 'solid',
+    zone: r => acwrZone(r),  render: () => renderRollingChart(_sessions), chart: () => _rollingChart },
+  { id: 'garmin', name: 'Garmin 7-Day Acute Load', short: 'Garmin', unit: '',
+    hue: () => TH().road,  dash: [7, 4], css: 'dashed',
+    zone: r => garminZone(r), render: () => renderGarminLoad(),           chart: () => _garminLoadChart },
+  { id: 'rq',     name: 'RQ 7-Day Acute 訓練指數',   short: 'RQ',     unit: '/wk',
+    hue: () => TH().mauve, dash: [2, 3], css: 'dotted',
+    zone: r => acwrZone(r),  render: () => renderRQ(),                    chart: () => _rqChart },
+];
+const ZONE_GLYPH = { in: '✓', above: '↑', below: '↓', red: '⚠' };
+let _loadTab = 'ep';
+let _ratioChart = null;
+
+// Per model, by local date key: acute, chronic, ratio. Computed over full history, so
+// the scope only pans the view. `asOf` is the latest day the model's source has data
+// for; `behind` says the Activities sheet has a newer session than that source.
+function loadModelData() {
+  const lastSession = _sessions.length ? localDayKey(_sessions[_sessions.length - 1].date) : null;
+  const fromModel = rows => {
+    const byKey = {};
+    rows.forEach(d => { byKey[localDayKey(d.date)] = { acute: d.acute, chronic: d.chronic, ratio: d.ratio }; });
+    return byKey;
+  };
+  const out = {};
+  out.ep = { available: _sessions.length > 0, byKey: fromModel(computeAcuteChronic(_sessions)),
+             asOf: lastSession, behind: false };
+  const gm = {};
+  let gmLast = null;
+  _trainingLoad.forEach(d => {
+    gm[d.key] = { acute: d.acute, chronic: d.chronic, ratio: garminRatio(d), status: d.status };
+    if (d.acute != null && (!gmLast || d.key > gmLast)) gmLast = d.key;
+  });
+  out.garmin = { available: _trainingLoad.length > 0, byKey: gm, asOf: gmLast,
+                 behind: !!(gmLast && lastSession && gmLast < lastSession) };
+  let rqLast = null;
+  _rq.forEach(a => { if (!rqLast || a.key > rqLast) rqLast = a.key; });
+  out.rq = { available: _rq.length > 0, byKey: _rq.length ? fromModel(computeAcuteChronic(_rq, a => a.index)) : {},
+             asOf: rqLast, behind: !!(rqLast && lastSession && rqLast < lastSession) };
+  return out;
+}
+
+// The calendar days in view, ending where the model charts end (loadGridEnd).
+function loadGridKeys() {
+  const end = loadGridEnd(), dates = [];
+  for (let i = _loadDays - 1; i >= 0; i--)
+    dates.push(new Date(end.getFullYear(), end.getMonth(), end.getDate() - i));
+  return { dates, keys: dates.map(localDayKey) };
+}
+
+const dayLabel = key => {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
+function renderLoadSection() {
+  const data = loadModelData();
+  const models = LOAD_MODELS.filter(m => data[m.id].available);
+  // A tab whose model has no data is hidden; if it was the open one, fall back.
+  document.querySelectorAll('.load-tab').forEach(b => { b.hidden = !data[b.dataset.model].available; });
+  if (!data[_loadTab].available) _loadTab = models.length ? models[0].id : 'ep';
+  renderLoadTiles(models, data);
+  renderLoadKey(models);
+  renderRatioChart(models, data);
+  setLoadTab(_loadTab);
+}
+
+// Today's reading per model: the grid's last day (EP and RQ run their model to today),
+// or, for Garmin, the latest day it has reported.
+function loadToday(m, d) {
+  const key = m.id === 'garmin' ? d.asOf : localDayKey(loadGridEnd());
+  return { key, ...(key && d.byKey[key] ? d.byKey[key] : {}) };
+}
+
+function renderLoadTiles(models, data) {
+  const wrap = document.getElementById('load-tiles');
+  const verdict = document.getElementById('load-verdict');
+  if (!wrap) return;
+  wrap.className = 'load-tiles n' + models.length;
+  const scored = [];
+  wrap.innerHTML = models.map(m => {
+    const d = data[m.id], t = loadToday(m, d);
+    const r = t.ratio, z = r == null ? null : m.zone(r);
+    if (z) scored.push({ m, r, z });
+    const unit = m.unit ? ' ' + m.unit : '';
+    const meta = t.acute == null ? 'no reading yet'
+      : t.chronic == null ? `acute ${t.acute.toFixed(0)}${unit} · chronic needs ${CHRONIC_DAYS} d of history`
+      : `acute ${t.acute.toFixed(0)} · chronic ${t.chronic.toFixed(0)}${unit}`;
+    const asOf = !d.asOf ? '' : m.id === 'garmin' ? `as of ${dayLabel(d.asOf)}`
+                                                   : `latest activity ${dayLabel(d.asOf)}`;
+    const behind = d.behind ? ' · a newer run is not in yet' : '';
+    return `<div class="load-tile zone-${z ? z.key : 'none'}">
+        <div class="lt-src" title="${m.name}">${m.name}</div>
+        <div class="lt-row"><span class="lt-val">${r == null ? '—' : r.toFixed(2) + '×'}</span>${z
+          ? `<span class="lt-zone" style="color:${z.color}">${ZONE_GLYPH[z.key]} ${z.label}</span>` : ''}</div>
+        <div class="lt-meta">${meta}</div>
+        <div class="lt-asof${d.behind ? ' behind' : ''}">${asOf}${behind}</div>
+      </div>`;
+  }).join('');
+
+  // Verdict: how many agree on "in range", then what the others say — worst first.
+  if (!verdict) return;
+  if (!scored.length) { verdict.innerHTML = ''; return; }
+  const n = scored.length, inRange = scored.filter(s => s.z.key === 'in').length;
+  const order = { red: 0, above: 1, below: 2 };
+  const outs = scored.filter(s => s.z.key !== 'in').sort((a, b) => order[a.z.key] - order[b.z.key]);
+  const lead = inRange === n ? (n === 1 ? 'In range.' : n === 2 ? 'Both in range.' : `All ${n} in range.`)
+                             : `${inRange} of ${n} in range.`;
+  const rest = outs.map(s => `${ZONE_GLYPH[s.z.key]} ${s.m.short} ${s.z.label.toLowerCase()} at ${s.r.toFixed(2)}×`);
+  const anyRed = outs.some(s => s.z.key === 'red');
+  verdict.innerHTML = `<b>${lead}</b> ${rest.join(' · ')}${outs.length && !anyRed
+    ? `${rest.length ? '; ' : ''}no model past ${ACWR_SPIKE}×.` : ''}`;
+}
+
+function renderLoadKey(models) {
+  const el = document.getElementById('load-key');
+  if (!el) return;
+  const t = TH();
+  el.innerHTML = models.map(m =>
+      `<span><i class="lk-line" style="border-top:2.5px ${m.css} ${m.hue()}"></i>${m.short}</span>`).join('')
+    + `<span><i class="lk-band"></i>${ACWR_LO}–${ACWR_HI}× in range</span>`
+    + `<span><i class="lk-line" style="border-top:1.5px dashed ${LOAD_RED}"></i>${ACWR_SPIKE}× spike</span>`
+    + (_trainingLoad.length ? `<span><i class="lk-band" style="background:${t.recovery}"></i>Garmin Recovery</span>`
+      + `<span><i class="lk-band" style="background:${t.strained}"></i>Garmin Strained</span>` : '');
+}
+
+// All three ratios on one axis, over the 0.8–1.2 band and under the dashed 1.5 line, on
+// the same dates as the model chart below it.
+function renderRatioChart(models, data) {
+  const { dates, keys } = loadGridKeys();
+  const labels = dates.map(d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+  const flat = v => keys.map(() => v);
+  const datasets = models.map(m => ({
+    label: m.short, modelId: m.id,
+    data: keys.map(k => { const v = data[m.id].byKey[k]; return v && v.ratio != null ? +v.ratio.toFixed(3) : null; }),
+    borderColor: m.hue(), backgroundColor: m.hue(), borderDash: m.dash, borderWidth: 2,
+    pointRadius: 0, pointHoverRadius: 4, tension: 0.25, spanGaps: false, fill: false, order: 1,
+  }));
+  datasets.push(
+    { label: 'spike', data: flat(ACWR_SPIKE), borderColor: LOAD_RED, borderWidth: 1.25, borderDash: [5, 4],
+      pointRadius: 0, pointHoverRadius: 0, fill: false, order: 3 },
+    { label: 'upper', data: flat(ACWR_HI), borderColor: 'transparent', pointRadius: 0, pointHoverRadius: 0,
+      fill: false, order: 4 },
+    { label: 'band', data: flat(ACWR_LO), borderColor: 'transparent', backgroundColor: TH().band,
+      pointRadius: 0, pointHoverRadius: 0, fill: '-1', order: 4 },
+  );
+
+  const vals = datasets.filter(d => d.modelId).flatMap(d => d.data).filter(v => v != null);
+  const lo = vals.length ? Math.min(...vals) : 1, hi = vals.length ? Math.max(...vals) : 1;
+  const opts = chartOpts({ yLabel: 'Acute ÷ Chronic' });
+  opts.plugins.legend.display = false;          // keyed in the row above, with line styles
+  opts.scales.y.min = Math.min(0.6, Math.floor((lo - 0.05) * 10) / 10);
+  opts.scales.y.max = Math.max(1.6, Math.ceil((hi + 0.05) * 10) / 10);
+  opts.scales.y.ticks.callback = v => (+v).toFixed(1) + '×';
+  alignLoadAxis(opts);
+  opts.plugins.tooltip.filter = item => !!item.dataset.modelId;
+  opts.plugins.tooltip.callbacks = {
+    title: items => dates[items[0].dataIndex]
+      .toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+    label: item => {
+      const m = LOAD_MODELS.find(x => x.id === item.dataset.modelId), z = m.zone(item.parsed.y);
+      return `${m.short}: ${item.parsed.y.toFixed(2)}× — ${ZONE_GLYPH[z.key]} ${z.label}`;
+    },
+    afterBody: items => {
+      const g = data.garmin.byKey[keys[items[0].dataIndex]];
+      return g && g.status ? ['Garmin: ' + titleCase(g.status)] : [];
+    },
+  };
+
+  // Garmin's Recovery/Strained stretches, by date key, as behind the model charts.
+  const bands = [];
+  keys.forEach((k, i) => {
+    const g = data.garmin.byKey[k], st = g && FLAG_STATES.includes(g.status) ? g.status : null;
+    if (!st) return;
+    const last = bands[bands.length - 1];
+    if (last && last.s === st && last.b === i - 1) last.b = i;
+    else bands.push({ s: st, a: i, b: i });
+  });
+  opts.plugins.loadStatusBands = { bands };
+
+  const ctx = document.getElementById('ratio-chart').getContext('2d');
+  if (_ratioChart) _ratioChart.destroy();
+  _ratioChart = new Chart(ctx, {
+    type: 'line', data: { labels, datasets }, options: opts,
+    plugins: [_loadStatusBands, _loadCrosshair, _loadLink],
+  });
+  _ratioChart.$loadKeys = keys;
+  alignLoadCharts();
+}
+
+// Show one model's pane and draw it. Hidden panes are not drawn (a chart built while
+// display:none renders at 0×0), so switching tabs renders the newly shown one.
+function setLoadTab(id) {
+  _loadTab = id;
+  document.querySelectorAll('.load-tab').forEach(b => {
+    const on = b.dataset.model === id;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('.load-pane').forEach(p => { p.hidden = p.dataset.model !== id; });
+  const m = LOAD_MODELS.find(x => x.id === id);
+  if (m && _sessions.length) m.render();
+}
+document.querySelectorAll('.load-tab').forEach(b => {
+  b.addEventListener('click', () => setLoadTab(b.dataset.model));
+  // Arrow keys move between the visible tabs, as a tablist should.
+  b.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tabs = [...document.querySelectorAll('.load-tab:not([hidden])')];
+    const i = tabs.indexOf(b), next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    if (next) { next.focus(); setLoadTab(next.dataset.model); }
+  });
+});
+
+// Linked hover. The ratio chart and the model chart below it share their dates, so
+// pointing at a day on either one highlights that day — dot, tooltip and crosshair — on
+// the other. Matched BY DATE KEY ($loadKeys), never by index.
+function loadLinkedCharts() {
+  const m = LOAD_MODELS.find(x => x.id === _loadTab);
+  return [_ratioChart, m ? m.chart() : null].filter(Boolean);
+}
+function loadShowKey(chart, key) {
+  if (!chart.$loadKeys || !chart.canvas || !chart.canvas.offsetParent) return;
+  const i = key == null ? -1 : chart.$loadKeys.indexOf(key);
+  const els = [];
+  if (i >= 0) chart.data.datasets.forEach((ds, di) => {
+    if (chart.isDatasetVisible(di) && ds.data[i] != null) els.push({ datasetIndex: di, index: i });
+  });
+  chart.setActiveElements(els);
+  chart.tooltip.setActiveElements(els, els.length
+    ? { x: chart.scales.x.getPixelForValue(i), y: chart.chartArea.top } : { x: 0, y: 0 });
+  chart.update('none');
+}
+const _loadLink = {
+  id: 'loadLink',
+  afterEvent(chart, args) {
+    const t = args.event.type;
+    if (!['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'].includes(t)) return;
+    const act = t === 'mouseout' ? [] : chart.getActiveElements();
+    const key = act.length ? chart.$loadKeys[act[0].index] : null;
+    if (key === chart.$linkKey) return;
+    chart.$linkKey = key;
+    loadLinkedCharts().forEach(o => { if (o !== chart) { o.$linkKey = key; loadShowKey(o, key); } });
+  },
+};
+// The ratio chart and the model chart below it share their dates, so a date must sit at
+// the same x on both. Their left axes are already one width (alignLoadAxis); on the right
+// a model chart can carry the VO₂ axis, or reserve a little for it while it is hidden. So
+// whichever plot reaches further right gets right padding until the two end level.
+function alignLoadCharts() {
+  const pair = loadLinkedCharts().filter(c => c.canvas && c.canvas.offsetParent && c.chartArea);
+  if (pair.length < 2) return;
+  const padOf = c => (c.options.layout && c.options.layout.padding && c.options.layout.padding.right) || 0;
+  const setPad = (c, v) => { c.options.layout.padding = { right: v }; c.update('none'); };
+  // Natural edges first: padding left over from an earlier pairing would skew the target.
+  pair.forEach(c => { if (padOf(c)) setPad(c, 0); });
+  const target = Math.min(...pair.map(c => c.chartArea.right));
+  // Chart.js takes the LARGER of this padding and the x axis's last-label overhang, not
+  // their sum, so one step can fall short; a few converge to the pixel.
+  pair.forEach(c => {
+    for (let k = 0; k < 4 && c.chartArea.right - target > 0.5; k++)
+      setPad(c, padOf(c) + (c.chartArea.right - target));
   });
 }
+
+// A dashed vertical rule through the active day, so the linked day reads on both charts.
+const _loadCrosshair = {
+  id: 'loadCrosshair',
+  afterDatasetsDraw(chart) {
+    const act = chart.getActiveElements();
+    if (!act.length) return;
+    const { ctx, chartArea: a } = chart, x = act[0].element.x;
+    ctx.save();
+    ctx.strokeStyle = TH().muted; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke();
+    ctx.restore();
+  },
+};
 
 // ── CUMULATIVE YoY ────────────────────────────────────────────────────────────
 let _cumulChart = null;
@@ -2745,51 +3027,35 @@ function renderHrvStatus(sleepMap) {
   _bioChart = new Chart(ctx, { type:'line', data:{ labels, datasets }, options: opts });
 }
 
-// 7-Day Acute EP VIEW scope pills (4 / 8 / 13 wk, 1 year). These pan the x-axis only —
-// acute/chronic are computed over full history, so the curves don't change with scope.
-document.querySelectorAll('#overload-scope-pills .rpill').forEach(p => {
+// Training Load VIEW scope pills (4 / 8 / 13 wk, 1 year) — one set for the section. They
+// pan the x-axis only: every model is computed over full history, so the curves don't
+// change with scope. Re-renders the ratio chart and whichever model chart is showing.
+document.querySelectorAll('#load-scope-pills .rpill').forEach(p => {
   p.addEventListener('click', () => {
-    document.querySelectorAll('#overload-scope-pills .rpill').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('#load-scope-pills .rpill').forEach(x => x.classList.remove('active'));
     p.classList.add('active');
-    _overloadDays = parseInt(p.dataset.days);
-    if (_sessions.length) renderRollingChart(_sessions);
-  });
-});
-
-// Garmin 7-Day Acute Load VIEW scope pills (4 / 8 / 13 wk, 1 year). Pan the x-axis only.
-document.querySelectorAll('#garminload-scope-pills .rpill').forEach(p => {
-  p.addEventListener('click', () => {
-    document.querySelectorAll('#garminload-scope-pills .rpill').forEach(x => x.classList.remove('active'));
-    p.classList.add('active');
-    _garminLoadDays = parseInt(p.dataset.days);
-    renderGarminLoad();
-  });
-});
-
-// RQ 7-Day Acute 訓練指數 VIEW scope pills (4 / 8 / 13 wk, 1 year). Pan the x-axis only.
-document.querySelectorAll('#rq-scope-pills .rpill').forEach(p => {
-  p.addEventListener('click', () => {
-    document.querySelectorAll('#rq-scope-pills .rpill').forEach(x => x.classList.remove('active'));
-    p.classList.add('active');
-    _rqDays = parseInt(p.dataset.days);
-    renderRQ();
+    _loadDays = parseInt(p.dataset.days);
+    if (_sessions.length) renderLoadSection();
   });
 });
 
 // ── CHART GLOSSARY (ⓘ) ────────────────────────────────────────────────────────
-// Swatch helpers shared by both load-chart panels. Box-drawing dashes fall back to a plain
+// Swatch helpers for the Training Load panel. Box-drawing dashes fall back to a plain
 // hyphen in some fonts; a bordered span doesn't.
 const glossSw   = (c, ch, extra = '') => `<i style="color:${c}${extra}">${ch}</i>`;
 const glossRule = (c, style, w = 2) =>
   `<i style="display:inline-block;width:16px;vertical-align:middle;border-top:${w}px ${style} ${c}"></i>`;
-// The two overlay entries, identical on both load charts because the overlays are.
+// The overlay entries, identical on all three model charts because the overlays are.
 const glossOverlays = () => {
   const hrvKeys = HRV_STATUS.filter(c => c.key !== 'POOR')
     .map(c => `${glossSw(c.color, HRV_GLYPH[c.shape])} ${prettyHrv(c.key)}`).join(' · ');
   return `
-      <dt>Overlays</dt>
+      <dt class="info-sec">Overlays on the model charts</dt>
       <dd>The chronic line, VO₂ Max and HRV Status start hidden — struck through in the
         legend. Click an entry to show or hide it, as with Acute and the Chronic band.</dd>
+      <dt>${glossRule(LOAD_REF, 'dashed', 1.5)} Chronic line</dt>
+      <dd>The chronic figure itself — the middle of the band, where the ratio is exactly 1.0.
+        The band is drawn from it whether the line is on or off.</dd>
       <dt>${glossRule('var(--vo2)', 'solid', 2)} VO₂ Max overlay</dt>
       <dd>Garmin's estimate in ml/kg/min, on the right axis. It moves in 0.1 steps, so the
         axis always spans at least ${VO2_MIN_SPAN} to keep one step from looking like a trend.</dd>
@@ -2797,104 +3063,66 @@ const glossOverlays = () => {
       <dd>Garmin's nightly status from the Sleep tab, as a strip along the top:
         ${hrvKeys}.</dd>`;
 };
-// The panel beside the 7-Day Acute EP title. The lead is the owner's own definition,
-// kept verbatim; the numbers under it come from the constants the chart draws with.
-(function buildAcuteEpGlossary() {
-  const el = document.getElementById('overload-info');
+// The one panel for the whole Training Load section. The EP and Garmin definitions are
+// the owner's own wording, kept verbatim; every number comes from the constants the
+// charts draw with, so a changed threshold can't leave its explanation behind, and the
+// swatches copy the charts' own marks.
+(function buildLoadGlossary() {
+  const el = document.getElementById('load-info');
   if (!el) return;
   const sw = glossSw, rule = glossRule;
   const left = days => Math.round(100 * ACUTE_DECAY ** days) + '%';
   el.innerHTML = `
-    <div class="info-head">About this chart</div>
-    <p class="info-lead">Acute EP applies exponential decay to past workouts: A workout logged
-      today contributes 100% of its EP. As days pass, that workout's influence decays
-      continuously (fading out over roughly ${ACUTE_DAYS} days). Chronic EP is its
-      Exponentially Weighted Moving Average over ${CHRONIC_DAYS} days.</p>
+    <div class="info-head">About this section</div>
+    <p class="info-lead">Three training-load models, each read as Load Ratio (ACWR) =
+      Acute ÷ Chronic. The tiles give today's ratio per model, the chart puts all three
+      ratios on one axis, and the tabs below show each model in its own units. One scope
+      drives both cards, and pointing at a day on either chart marks it on the other.</p>
     <dl>
-      <dt>${sw(LOAD_IN, '━●')} Acute EP</dt>
-      <dd>Today's EP in full, plus every earlier workout at what is left of it:
+      <dt>${sw(LOAD_IN, '●')} ${sw(LOAD_ORANGE, '●')} ${sw(LOAD_RED, '●')} Zones — the same for all three</dt>
+      <dd>${sw(LOAD_IN, '✓')} ${ACWR_LO}–${ACWR_HI} in range ·
+        ${sw(LOAD_ORANGE, '↓ ↑')} under ${ACWR_LO} or over ${ACWR_HI} ·
+        ${sw(LOAD_RED, '⚠')} over ${ACWR_SPIKE}. A tile out of range takes its zone's tint.</dd>
+      <dt>${sw('var(--muted)', '▮', ';opacity:.45')} Chronic band · ${rule(LOAD_RED, 'dashed', 1.5)} spike line</dt>
+      <dd>The band is Chronic × ${ACWR_LO} to × ${ACWR_HI}, the green range, on every chart;
+        the red dashed line is Chronic × ${ACWR_SPIKE}, past which a dot turns red. Neither is
+        drawn until a model has ${CHRONIC_DAYS} days of history.</dd>
+      <dt>${sw('#b3746e', '▮', ';opacity:.5')} ${sw('#8f3f38', '▮', ';opacity:.7')} Background</dt>
+      <dd>Days Garmin flagged Recovery (light) or Strained (dark).</dd>
+      <dt>Ratio chart</dt>
+      <dd>${rule(TH().text, 'solid', 2.5)} EP · ${rule(TH().road, 'dashed', 2.5)} Garmin ·
+        ${rule(TH().mauve, 'dotted', 2.5)} RQ — told apart by line style as well as colour.</dd>
+      <dt>"As of" and "latest activity"</dt>
+      <dd>The newest day each source has data for. Flagged when the Activities sheet already
+        has a newer run that source hasn't scored yet.</dd>
+
+      <dt class="info-sec">7-Day Acute EP</dt>
+      <dd>Acute EP applies exponential decay to past workouts: A workout logged
+        today contributes 100% of its EP. As days pass, that workout's influence decays
+        continuously (fading out over roughly ${ACUTE_DAYS} days). Chronic EP is its
+        Exponentially Weighted Moving Average over ${CHRONIC_DAYS} days.</dd>
+      <dd>Today's EP counts in full, plus every earlier workout at what is left of it:
         ${left(1)} after a day, ${left(ACUTE_DAYS)} after ${ACUTE_DAYS}, ${left(2 * ACUTE_DAYS)} after
-        ${2 * ACUTE_DAYS}. Steady training reads as its ${ACUTE_DAYS}-day total.</dd>
-      <dt>${sw('var(--muted)', '▮', ';opacity:.45')} Chronic band</dt>
-      <dd>Chronic EP × ${ACWR_LO} to × ${ACWR_HI}, the green range: dots above or below it
-        are orange, and red past × ${ACWR_SPIKE}. Not drawn until ${CHRONIC_DAYS} days of
-        history exist.</dd>
-      <dt>Dots — Acute ÷ Chronic</dt>
-      <dd>${sw(LOAD_IN, '●')} ${ACWR_LO}–${ACWR_HI} in range ·
-        ${sw(LOAD_ORANGE, '●')} under ${ACWR_LO} or over ${ACWR_HI} ·
-        ${sw(LOAD_RED, '●')} over ${ACWR_SPIKE}</dd>
-      <dt>${sw('#b3746e', '▮', ';opacity:.5')} ${sw('#8f3f38', '▮', ';opacity:.7')} Background</dt>
-      <dd>Days Garmin flagged Recovery (light) or Strained (dark).</dd>
-      <dt>${rule(LOAD_REF, 'dashed', 1.5)} Chronic EP overlay</dt>
-      <dd>${CHRONIC_DAYS}-day EWMA of daily EP, rest days counted as 0, read in EP per week so it
-        sits on the same scale as acute. The band is drawn from it whether the line is on or off.</dd>${glossOverlays()}
-    </dl>`;
-})();
+        ${2 * ACUTE_DAYS}. Steady training reads as its ${ACUTE_DAYS}-day total. Chronic EP is
+        read in EP per week, rest days counted as 0, so it sits on acute's scale.</dd>
 
-// The panel beside the Garmin 7-Day Acute Load title. The lead paragraph is the
-// owner's own wording, kept verbatim. The definitions under it are built from the
-// constants the chart draws with, so a changed threshold can't leave its explanation
-// behind, and the swatches copy the chart's own marks.
-(function buildGarminLoadGlossary() {
-  const el = document.getElementById('garminload-info');
-  if (!el) return;
-  const sw = glossSw;
-  const lo = GARMIN_BAND_LO, hi = GARMIN_BAND_HI, red = GARMIN_RED_OVER;
-  el.innerHTML = `
-    <div class="info-head">About this chart</div>
-    <p class="info-lead">Garmin Acute Training Load is a primary indicator of short-term
-      fatigue. Based on the Excess Post-Exercise Oxygen Consumption (EPOC) and Exponentially
-      Weighted Moving Average, calculate Load Ratio (ACWR) as Acute Load/Chronic Load. It
-      compares short-term fatigue (Acute, ~7 days) against long-term fitness/habituation
-      (Chronic, ~28 days) to ensure safe training volume progression.</p>
-    <dl>
-      <dt>${sw(LOAD_IN, '━●')} Acute Load</dt>
-      <dd>Each dot is coloured by that day's Load Ratio, Acute ÷ Chronic:<br>
-        ${sw(LOAD_IN, '●')} ${lo}–${hi} in range ·
-        ${sw(LOAD_ORANGE, '●')} under ${lo} or over ${hi} ·
-        ${sw(LOAD_RED, '●')} over ${red}</dd>
-      <dt>${sw('var(--muted)', '▮', ';opacity:.45')} Chronic band</dt>
-      <dd>Chronic Load × ${lo} to × ${GARMIN_BAND_TOP}, the loads where Load Ratio (ACWR) is
-        ${lo}–${GARMIN_BAND_TOP}; its top edge is where a dot turns red. Green is the ${lo}–${hi}
-        inside it. Above it is a spike, below it a drop in load.</dd>
-      <dt>${sw('#b3746e', '▮', ';opacity:.5')} ${sw('#8f3f38', '▮', ';opacity:.7')} Background</dt>
-      <dd>Days Garmin flagged Recovery (light) or Strained (dark).</dd>
-      <dt>${glossRule(LOAD_REF, 'dashed', 1.5)} Chronic Load overlay</dt>
-      <dd>Garmin's ~28-day Chronic Load itself — the middle of the band, where Load Ratio
-        is exactly 1.0. The band is drawn from it whether the line is on or off.</dd>${glossOverlays()}
-    </dl>`;
-})();
+      <dt class="info-sec">Garmin 7-Day Acute Load</dt>
+      <dd>Garmin Acute Training Load is a primary indicator of short-term
+        fatigue. Based on the Excess Post-Exercise Oxygen Consumption (EPOC) and Exponentially
+        Weighted Moving Average, calculate Load Ratio (ACWR) as Acute Load/Chronic Load. It
+        compares short-term fatigue (Acute, ~7 days) against long-term fitness/habituation
+        (Chronic, ~28 days) to ensure safe training volume progression.</dd>
+      <dd>Garmin's own Acute and Chronic Load, read from the TrainingLoad tab. The ratio is
+        recomputed from the two loads, because Garmin's Load Ratio column is truncated to one
+        decimal.</dd>
 
-// The panel beside the RQ title, built from the constants the chart draws with.
-(function buildRQGlossary() {
-  const el = document.getElementById('rq-info');
-  if (!el) return;
-  const sw = glossSw;
-  el.innerHTML = `
-    <div class="info-head">About this chart</div>
-    <p class="info-lead">Running Quotient's per-activity 訓練指數 (training load), synced
-      nightly into RQ_Sync_Sheet, run through the same model as 7-Day Acute EP: Acute is a
-      ${ACUTE_DAYS}-day decayed sum, Chronic a ${CHRONIC_DAYS}-day EWMA, and Load Ratio (ACWR)
-      is Acute ÷ Chronic. Same dates as the two load charts above.</p>
-    <dl>
-      <dt>${sw(LOAD_IN, '━●')} Acute 訓練指數</dt>
-      <dd>Each day's 訓練指數 (all activities summed) in full, plus every earlier day at
-        what is left of it. Steady training reads as its ${ACUTE_DAYS}-day total.</dd>
-      <dt>${sw('var(--muted)', '▮', ';opacity:.45')} Chronic band</dt>
-      <dd>Chronic × ${ACWR_LO} to × ${ACWR_HI}, the green range: dots above or below it are
-        orange, and red past × ${ACWR_SPIKE} — the thresholds of 7-Day Acute EP, since the
-        model is the same.</dd>
-      <dt>Dots — Acute ÷ Chronic</dt>
-      <dd>${sw(LOAD_IN, '●')} ${ACWR_LO}–${ACWR_HI} in range ·
-        ${sw(LOAD_ORANGE, '●')} under ${ACWR_LO} or over ${ACWR_HI} ·
-        ${sw(LOAD_RED, '●')} over ${ACWR_SPIKE}</dd>
-      <dt>${sw('#b3746e', '▮', ';opacity:.5')} ${sw('#8f3f38', '▮', ';opacity:.7')} Background</dt>
-      <dd>Days Garmin flagged Recovery (light) or Strained (dark).</dd>
-      <dt>${glossRule(LOAD_REF, 'dashed', 1.5)} Chronic 訓練指數 overlay</dt>
-      <dd>${CHRONIC_DAYS}-day EWMA of daily 訓練指數, rest days counted as 0, per week — the
-        middle of the band. The band is drawn from it whether the line is on or off.</dd>
-      <dt>Not counted</dt>
-      <dd>An activity RQ gave no 訓練指數 adds 0. The tooltip lists each day's activities.</dd>${glossOverlays()}
+      <dt class="info-sec">RQ 7-Day Acute 訓練指數</dt>
+      <dd>Running Quotient's per-activity 訓練指數 (training load), synced nightly into
+        RQ_Sync_Sheet, run through the same model as 7-Day Acute EP: Acute is a
+        ${ACUTE_DAYS}-day decayed sum, Chronic a ${CHRONIC_DAYS}-day EWMA. An activity RQ gave
+        no 訓練指數 adds 0; the tooltip lists each day's activities.</dd>
+
+${glossOverlays()}
     </dl>`;
 })();
 
