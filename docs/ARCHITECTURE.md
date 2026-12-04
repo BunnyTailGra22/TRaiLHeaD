@@ -37,10 +37,12 @@ initGate()
                   ├─ fetchRange(Sleep!A1:V5000)          ├─ Promise.all, Sheets v4 REST
                   ├─ fetchRange(Biometrics!A1:J3000)     │
                   ├─ fetchRange(TrainingLoad!A1:G1300)   │
-                  └─ fetchRange(Meta!A1:A2)             ─┘
+                  ├─ fetchRange(Meta!A1:A2)              │
+                  └─ fetchRange(RQ_Activities!A1:N5000, RQ_SHEET_ID) ─┘  second spreadsheet
                        ├─ parseSleepRows()    → sleepMap  { 'YYYY-MM-DD': {...} }
                        ├─ parseBiometrics()   → _bodyComp [ {date, weight, ...} ]
                        ├─ parseTrainingLoad() → _trainingLoad [ {date, acute, ...} ]
+                       ├─ parseRQ()           → _rq [ {key, date, start, name, type, index} ]
                        ├─ parseLastSync()     → Date | null  → renderLastSync()
                        └─ processSessions()   → sessions  [ {date, dist, elev, ep, ...} ]
                             └─ renderAll(sessions, sleepMap)
@@ -49,7 +51,7 @@ initGate()
 
 Each `fetchRange` aborts after `FETCH_TIMEOUT_MS` (30 s), covering the body read as well as
 the headers. Activities is required, so its timeout surfaces in the status bar as an error;
-the other four are optional and fall back to empty. Without the timer, a Sheets request
+the other five are optional and fall back to empty. Without the timer, a Sheets request
 that is accepted but never answered leaves the status on "Loading…" indefinitely.
 
 `loadSampleData()` bypasses the fetch entirely and synthesises three years of sessions
@@ -96,6 +98,7 @@ Three structures, built once per load and held in module-level state:
 | `_sleepMap` | object keyed `YYYY-MM-DD` | `parseSleepRows()` |
 | `_bodyComp` | array of body-composition records, date-ascending | `parseBiometrics()` |
 | `_trainingLoad` | array of Garmin load records, date-ascending | `parseTrainingLoad()` |
+| `_rq` | array of RQ activities (訓練指數), start-ascending; fed through `computeAcuteChronic()` | `parseRQ()` |
 
 A **session** carries `date, dist, elev, hrs, type ('road'|'trail'), ep, name, year,
 month, week` plus that day's sleep fields joined in by date key. Only rows whose activity

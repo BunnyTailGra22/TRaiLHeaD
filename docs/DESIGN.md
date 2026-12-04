@@ -33,7 +33,9 @@ Biometric series each own a hue: HRV mauve `#9c8196`, sleep powder-blue `#6f97a6
 sage `#7f9d78`, RHR dusty rose `#b3746e`, respiration slate `#7e8aa2`, weight ochre
 `#b39555`. VO₂ Max, an opt-in overlay on both load charts, owns steel blue `--vo2`
 `#4f7396` (dark `#8fb0d2`) — kept off the load palette's green, rose and grey so it never
-reads as a status or a reference rule.
+reads as a status or a reference rule. RQ 7-Day Acute 訓練指數 is the third load chart and
+uses the load palette unchanged: the same zone dots, grey band and dashed chronic overlay as
+7-Day Acute EP, whose model and thresholds it shares.
 
 **HRV vs Resting HR** has its own pair, by request: HRV green `--hrvrhr-hrv` `#6b8f5e`
 (dark `#a3c79a`), RHR blue `--hrvrhr-rhr` `#3f6f99` (dark `#7fa8d6`). Both clear 3:1 on
